@@ -41,10 +41,25 @@ jobs:
         with:
           version: 2.98.2
 
+      # Antes do Supabase: os specs 100% mockados precisam do navegador mesmo
+      # quando o stack local falha (o passo deles roda com success() || failure()).
+      - name: Instalar navegadores do Playwright
+        run: npx playwright install --with-deps chromium webkit
+
       # Runner novo = banco vazio: o start aplica todas as migrations e o
       # supabase/seed.sql (o mesmo que `npm run supabase:reset` faz localmente).
+      # Em 2026-11-05 o banco falhou com a porta 54322 ocupada; o ss mostra quem
+      # a ocupa e o start tenta mais uma vez depois de limpar.
       - name: Subir o Supabase local
-        run: npm run supabase:start -- -x "$SUPABASE_EXCLUDE"
+        run: |
+          sudo ss -ltnp | grep -E ':5432[0-9]\b' || echo "Portas 54320-54329 livres."
+          npm run supabase:start -- -x "$SUPABASE_EXCLUDE" || {
+            echo "::warning::supabase start falhou; limpando e tentando de novo em 10s."
+            sudo ss -ltnp | grep -E ':5432[0-9]\b' || true
+            supabase stop --no-backup || true
+            sleep 10
+            npm run supabase:start -- -x "$SUPABASE_EXCLUDE"
+          }
 
       - name: Gravar URL e chaves locais em .env.test.local
         run: npm run supabase:env -- --target test
@@ -69,9 +84,6 @@ jobs:
 
       - name: Conferir alvo (nunca produção)
         run: npm run test:e2e:guard
-
-      - name: Instalar navegadores do Playwright
-        run: npx playwright install --with-deps chromium webkit
 
       - name: Playwright (Supabase local)
         run: npm run test:e2e
