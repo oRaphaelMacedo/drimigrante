@@ -20,7 +20,10 @@ permissions:
 jobs:
   playwright:
     name: playwright
-    runs-on: ubuntu-latest
+    # Fixo em 24.04: o ubuntu-latest passou para 26.04 e o Playwright 1.60 não
+    # instala o Chromium nele ("does not support chromium on ubuntu26.04-x64").
+    # Voltar para ubuntu-latest quando o Playwright suportar a 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # Só o essencial do stack local: banco, Auth, REST, Storage e Functions.

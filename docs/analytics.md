@@ -98,6 +98,7 @@ Propriedades marcadas com `*` são obrigatórias (o `tsc` exige).
 | Evento | Quando dispara | Propriedades | Card |
 |---|---|---|---|
 | `landing_cta_clicked` | Clique em CTA da landing | `position` | DI-054 |
+| `partner_link_clicked` | Clique no link de um parceiro no menu (hoje: "Trabalhe com TI na Europa", para ti.drimigrante.com) | `partner*`, `position` | atual |
 | `quiz_started` | Início do quiz | `source` | atual |
 | `quiz_step_viewed` | Pergunta exibida (uma vez por pergunta) | `question_key*`, `index*`, `total_visible`, `theme` | DI-068 |
 | `quiz_step_answered` | Resposta registrada | `question_key*`, `index`, `total_visible`, `theme` | DI-068 |
