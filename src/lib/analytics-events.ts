@@ -22,6 +22,8 @@ type NoProps = AnalyticsProps
 export interface AnalyticsEventMap {
   // ── Landing ───────────────────────────────────────────────────────────────
   landing_cta_clicked: Placement
+  /** Clique no link de um parceiro (sai do site). `partner`: ex. 'ti'. */
+  partner_link_clicked: { partner: string } & Placement
 
   // ── Quiz ──────────────────────────────────────────────────────────────────
   quiz_started: { source?: string }
@@ -119,6 +121,7 @@ export type AnalyticsPropsArg<E extends AnalyticsEventName> =
 /** Lista em runtime (útil para testes e para validar dados vindos de fora). */
 export const ANALYTICS_EVENT_NAMES = [
   'landing_cta_clicked',
+  'partner_link_clicked',
   'quiz_started',
   'quiz_step_viewed',
   'quiz_step_answered',

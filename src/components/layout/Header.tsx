@@ -1,7 +1,8 @@
 /**
  * Header público (DI-038).
  *
- *  - Navegação: Como funciona, Preços, Entrar e o CTA do diagnóstico (48px no menu).
+ *  - Navegação: Como funciona, Preços, o parceiro de TI (sai do site, com
+ *    UTMs; ver src/config/partners.ts), Entrar e o CTA do diagnóstico (48px no menu).
  *  - Menu do celular: botão de 44px com aria-expanded/aria-controls; fecha ao
  *    navegar, com Escape (o foco volta ao botão) e ao tocar fora do header.
  *  - Modo foco (`focus`, rotas do funil): só a marca, sem menu nem CTA, e sem
@@ -10,10 +11,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { IT_CAREER_LINK, itCareerHref, type PartnerLinkPosition } from '@/config/partners'
 import { useAuth } from '@/hooks/useAuth'
 import { track } from '@/lib/analytics'
 import { QUIZ_CTA_LABEL } from '@/lib/copy'
 import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { BrandLogo } from './BrandLogo'
@@ -93,6 +96,11 @@ export function Header({ focus = false }: HeaderProps) {
     track('landing_cta_clicked', { position })
   }
 
+  const trackPartnerClick = (position: PartnerLinkPosition) => {
+    closeMenu()
+    track('partner_link_clicked', { partner: 'ti', position })
+  }
+
   if (focus) {
     return (
       <header className="border-b border-border bg-card">
@@ -121,6 +129,22 @@ export function Header({ focus = false }: HeaderProps) {
               {label}
             </Link>
           ))}
+          {/*
+            Outro site: <a> comum, não o <Link> do router. De 768 a 1023 px não cabe
+            sem quebrar o header (fica só no menu do celular, abaixo de 768);
+            de 1024 a 1279 px, rótulo curto.
+          */}
+          <a
+            href={itCareerHref('header')}
+            className={cn(desktopLinkClass, 'hidden text-primary hover:text-primary lg:inline-flex')}
+            onClick={() => trackPartnerClick('header')}
+          >
+            <span className="hidden xl:inline">{IT_CAREER_LINK.label}</span>
+            <span className="xl:hidden">{IT_CAREER_LINK.shortLabel}</span>
+            <Badge variant="primary" size="sm">
+              {IT_CAREER_LINK.badge}
+            </Badge>
+          </a>
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -175,6 +199,16 @@ export function Header({ focus = false }: HeaderProps) {
                 {label}
               </Link>
             ))}
+            <a
+              href={itCareerHref('header_menu')}
+              className={cn(mobileItemClass, 'text-primary')}
+              onClick={() => trackPartnerClick('header_menu')}
+            >
+              {IT_CAREER_LINK.label}
+              <Badge variant="primary" size="sm">
+                {IT_CAREER_LINK.badge}
+              </Badge>
+            </a>
             {authUser ? (
               <>
                 <button type="button" onClick={handleSignOut} className={mobileItemClass}>

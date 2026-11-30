@@ -172,6 +172,27 @@ describe('menu do celular', () => {
     expect(cta).toHaveClass('min-h-12')
   })
 
+  it('tem o link do parceiro de TI, que sai do site com UTMs e registra o clique', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+    await user.click(menuToggle())
+
+    const link = within(mobileMenu()).getByRole('link', { name: /Trabalhe com TI na Europa/ })
+    const url = new URL(link.getAttribute('href') ?? '')
+    expect(url.origin).toBe('https://ti.drimigrante.com')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      utm_source: 'drimigrante',
+      utm_medium: 'menu',
+      utm_campaign: 'aba-ti',
+      utm_content: 'header_menu',
+    })
+
+    // O jsdom não navega para outro site: só confere o evento.
+    link.addEventListener('click', (event) => event.preventDefault())
+    await user.click(link)
+    expect(mocks.track).toHaveBeenCalledWith('partner_link_clicked', { partner: 'ti', position: 'header_menu' })
+  })
+
   it('fecha depois de navegar e não reabre ao voltar', async () => {
     const user = userEvent.setup()
     const router = renderAt('/')
