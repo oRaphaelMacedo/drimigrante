@@ -303,9 +303,11 @@ test.describe('quiz — papéis e teclado', () => {
     await page.keyboard.press('Enter')
     await expectQuestion(page, 'b1_tempo_casamento')
 
-    // Última pergunta: escolhe e vai ao resultado pelo botão.
+    // Última pergunta: "Mais de 6 anos" é a 3ª opção; setas descem até ela e vai ao resultado pelo botão.
     await page.keyboard.press('Tab')
-    await page.keyboard.press('Space')
+    await expect(page.getByTestId('quiz-option-menos_3_anos')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
     await expect(page.getByTestId('quiz-option-mais_6_anos')).toHaveAttribute('aria-checked', 'true')
     await tabTo(page, page.getByTestId('quiz-next'))
     await expect(page.getByTestId('quiz-next')).toHaveText(/Ver meu resultado/)
