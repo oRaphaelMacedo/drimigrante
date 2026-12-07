@@ -176,7 +176,7 @@ async function reachCapture(page: Page) {
   await expectQuestion(page, 'caso_tipo')
   await answer(page, ['B'])
   await expectQuestion(page, 'b1_tempo_casamento')
-  await answer(page, ['mais_3_anos'])
+  await answer(page, ['mais_6_anos'])
   await expect(page.locator('#capture-email')).toBeVisible()
 }
 
@@ -223,7 +223,7 @@ test.describe('quiz — acessibilidade (axe)', () => {
     await expectNoSeriousA11yViolations(page, 'pergunta de múltipla escolha')
 
     await answer(page, ['B'])
-    await answer(page, ['mais_3_anos'])
+    await answer(page, ['mais_6_anos'])
     await expect(page.locator('#capture-email')).toBeVisible()
     await expectNoSeriousA11yViolations(page, 'captura')
 
@@ -303,10 +303,12 @@ test.describe('quiz — papéis e teclado', () => {
     await page.keyboard.press('Enter')
     await expectQuestion(page, 'b1_tempo_casamento')
 
-    // Última pergunta: escolhe e vai ao resultado pelo botão.
+    // Última pergunta: "Mais de 6 anos" é a 3ª opção; setas descem até ela e vai ao resultado pelo botão.
     await page.keyboard.press('Tab')
-    await page.keyboard.press('Space')
-    await expect(page.getByTestId('quiz-option-mais_3_anos')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('quiz-option-menos_3_anos')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByTestId('quiz-option-mais_6_anos')).toHaveAttribute('aria-checked', 'true')
     await tabTo(page, page.getByTestId('quiz-next'))
     await expect(page.getByTestId('quiz-next')).toHaveText(/Ver meu resultado/)
     await page.keyboard.press('Enter')
@@ -328,7 +330,7 @@ test.describe('quiz — papéis e teclado', () => {
     expect(persist?.body.p_answers).toMatchObject({
       processo_tipo: 'nacionalidade',
       caso_tipo: 'B',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
       marketing_opt_in: false,
     })
     expect(persist?.body.p_full_name).toBe('Ana Teclado')
@@ -367,7 +369,7 @@ test.describe('quiz — captura', () => {
     await reachCapture(page)
     await page.locator('#quiz-capture-back').click()
     await expectQuestion(page, 'b1_tempo_casamento')
-    await expect(page.getByTestId('quiz-option-mais_3_anos')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('quiz-option-mais_6_anos')).toHaveAttribute('aria-checked', 'true')
 
     // Segue de novo para a captura.
     await page.getByTestId('quiz-next').click()

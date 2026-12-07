@@ -45,7 +45,7 @@ const QUESTION_ROWS: DbScoringQuestionRow[] = [
     question_key: 'b1_tempo_casamento',
     field_type: 'radio',
     display_conditions: { question_key: 'caso_tipo' },
-    form_question_options: opts({ mais_3_anos: 60, menos_3_anos: 15 }),
+    form_question_options: opts({ mais_6_anos: 60, menos_3_anos: 15 }),
   },
   {
     question_key: 'c3_tempo_portugal',
@@ -148,7 +148,7 @@ const anonAssessment: EligibilityAssessment = {
   id: ASSESSMENT_ID,
   user_id: null,
   session_id: SESSION_ID,
-  answers: { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' },
+  answers: { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' },
 }
 
 Deno.test('sem session_id/JWT do dono → 404 e nada é reescrito', async () => {
@@ -194,7 +194,7 @@ Deno.test('com análise de IA já gerada, devolve o resultado existente sem rees
   assertEquals(state.upserts.length, 0)
 })
 
-Deno.test('casado há mais de 3 anos grava "alta" com score ≥ 60 (mesmo cálculo do front)', async () => {
+Deno.test('casado há mais de 6 anos grava "alta" com score ≥ 60 (mesmo cálculo do front)', async () => {
   const logs: Array<{ level: string; event: string; data?: Record<string, unknown> }> = []
   const state: RepoState = { assessment: anonAssessment, upserts: [], completed: [] }
   const res = await handlerFor(state, logs)(post({ assessment_id: ASSESSMENT_ID, session_id: SESSION_ID }))

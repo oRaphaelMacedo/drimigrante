@@ -14,7 +14,7 @@ import {
 } from './useAssessmentResult'
 import { computeScore } from '@/data/quiz-questions'
 
-const ANSWERS = { processo_tipo: 'nacionalidade', caso_tipo: 'D', d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'mais_5' }
+const ANSWERS = { processo_tipo: 'nacionalidade', caso_tipo: 'D', d1_situacao_legal: 'sim', d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: '10_ou_mais', d9_subsistencia: 'sim' }
 
 describe('normalizeAnswers', () => {
   it('aceita só objetos e converte valores para texto', () => {
@@ -40,7 +40,7 @@ describe('pathwaysFromAnswers', () => {
 
   it('ignora respostas de ramos ocultos', () => {
     // b1 só aparece com o caso B marcado.
-    const withHidden = { ...ANSWERS, b1_tempo_casamento: 'mais_3_anos' }
+    const withHidden = { ...ANSWERS, b1_tempo_casamento: 'mais_6_anos' }
     expect(pathwaysFromAnswers(withHidden).map((p) => p.code)).toEqual(['naturalizacao_residencia'])
   })
 })

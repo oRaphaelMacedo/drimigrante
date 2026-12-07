@@ -1,8 +1,8 @@
 # Cards — Doutor Imigrante
 
-> Gerado a partir da auditoria multi-agente de 2026-10-15/16 (9 dimensões, 169 achados verificados → 89 cards) e do estado real da implementação na branch `feat/mobile-ux-retencao`. Nada aqui foi aplicado em produção, exceto o hotfix de segurança registado abaixo.
+> Gerado a partir da auditoria multi-agente de 2026-10-15/16 (9 dimensões, 169 achados verificados → 89 cards) e do estado real da implementação na branch `feat/mobile-ux-retencao`. Nada aqui foi aplicado em produção, exceto o hotfix de segurança registado abaixo. Os cards DI-090 a DI-102 (pacote M1, Lei da Nacionalidade 2026) foram criados e aplicados em 07/12/2026.
 
-**Estado:** 79 feitos · 10 parciais · 0 não feitos · 0 a fazer — total 89
+**Estado:** 86 feitos · 15 parciais · 0 não feitos · 1 a fazer — total 102 (89 da auditoria + 13 da manutenção M1, de 07/12/2026)
 
 **Legenda de custo/produção:** `—` só código · 👤 exige ação do dono (painel/segredo/decisão) · 🚀 exige aplicar migration/deploy em produção · 💶 gasta dinheiro
 
@@ -74,6 +74,39 @@ Nada aqui gasta dinheiro. O que toca produção (migrations, deploy das function
 | **W4-04** Varredura do funil público: visual e idioma | DI-079✅ DI-074🟡 DI-075✅ | sim |
 | **W4-05** Varredura do dashboard e admin + dívida técnica | DI-080✅ DI-073✅ DI-088🟡 | sim |
 | **W4-06** Stripe Checkout e higiene do repositório | DI-087✅ DI-089🟡 | sim |
+
+## Manutenção M1 — Lei da Nacionalidade 2026 (cards de 07/12/2026)
+
+> Cards DI-090 a DI-102, criados em 07/12/2026 a partir da [Lei Orgânica n.º 1/2026](https://diariodarepublica.pt/dr/detalhe/lei-organica/1-2026-1123539996) (em vigor desde 19/05/2026), comparada com a LO 2/2020 e a LO 1/2024, e do decreto-lei que regulamenta a lei (aprovado em Conselho de Ministros em 29/10/2026; publicação no Diário da República não encontrada em 07/12/2026). O acórdão do Tribunal Constitucional n.º 840/2026 trata da redação antiga e não gera card. Os cards foram revisados por um segundo agente contra o texto da lei, o código da branch e o bundle no ar.
+>
+> **Situação de partida (conferida em 07/12/2026):**
+> - **No ar** (bundle `quiz-questions-DKkWneOd.js` de www.drimigrante.com): regra antiga. O caso D tem "Menos de 5 anos / 5 anos ou mais" ("falta completar 5 anos de residência legal"); o caso C tem `c3_tempo_portugal` (residência própria de 5 anos dá `strong`); bisnetos não têm exigência de residência; casamento com mais de 3 anos e caso E saem `strong`.
+> - **Branch `claude/lei-2026-triagem-10-euros`** (sobre o PR #16, **sem commit**): já aplica 7/10 anos, bisnetos com 5 anos de residência (`a7_residencia_5_anos`), nascidos em Portugal pela residência do pai ou da mãe (`c3_progenitor_residencia`), fim da via sefardita e `LEGAL_FACTS` da lei nova. As migrations `20261106000000_quiz_lei_nacionalidade_2026.sql` (lei) e `20261106000100_textos_triagem_emails.sql` (e-mails) não foram aplicadas.
+> - Os cards DI-091 a DI-102 partem dessa branch, não da `main`.
+>
+> **Regra comum a todos os cards que mudam o quiz:**
+> - Alterar juntos: `src/data/quiz-questions.ts` (perguntas, scores e `suggestVisas`); `supabase/functions/_shared/quiz-engine.ts` (scores do servidor); `supabase/functions/_shared/pathways.ts` (`QUESTION_CATALOG` e vias do servidor); `LEGAL_FACTS` em `supabase/functions/_shared/prompts.ts`, quando a regra muda.
+> - Score, opções, `display_conditions` e `help_text` moram no banco: o `compute-eligibility` lê o score de `form_question_options`, e o front lê as perguntas do banco. Toda mudança neles precisa de uma migration nova, gerada com `npx tsx scripts/generate-quiz-seed.mjs --migration <nome>`. Nunca editar a `20261106000000`.
+> - `aiNote` não chega à IA nem à tela: nenhum código o consome. Texto para a IA vai em `LEGAL_FACTS`, no `label` do `QUESTION_CATALOG` ou no `reason` de `pathways.ts`.
+> - O `reason` entra no contexto da IA cortado em 200 caracteres (`MAX_CONTEXT_VALUE_LENGTH`, em `analysis-context.ts`). Requisito que não pode se perder vai em `LEGAL_FACTS`; o `reason` serve à tela.
+> - Pergunta nova entra no `QUESTION_CATALOG` depois da pergunta-pai: `getVisibleKeys` percorre o catálogo em ordem.
+> - Os testes de paridade (`supabase/functions/_shared/pathways_test.ts`, `quiz-engine.test.ts`) e `src/data/quiz-questions.test.ts` precisam passar.
+> - Chave de resposta que muda de nome continua legível nos diagnósticos antigos, com alias no front e em `pathways.ts`, mais teste. Backfill só com decisão do dono (ESTADO.md, 06/11/2026).
+> - Texto jurídico novo passa pela advogada parceira antes de publicar (ESTADO.md, "Próximo").
+
+| Pacote | Cards | Integrado |
+|---|---|---|
+| **M1** Lei da Nacionalidade 2026 | DI-090✅ DI-091✅ DI-092✅ DI-093✅ DI-094✅ DI-095🟡 DI-096✅ DI-097✅ DI-098🟡 DI-099⬜ DI-100✅ DI-101🟡 DI-102🟡 | sim (07/12/2026) |
+
+Ordem sugerida:
+1. DI-090.
+2. DI-095, item (2), e DI-101, item (1): os dois tiram `strong` sem base legal.
+3. DI-091 e DI-096, juntos.
+4. DI-092 e DI-094, em paralelo.
+5. DI-093.
+6. DI-097, DI-098 (item 1), DI-100 e DI-102.
+7. DI-095 (itens 1 e 3) e DI-101 (item 2): dependem do parecer da advogada.
+8. DI-099: depende da publicação do regulamento.
 
 ## Todos os cards
 
@@ -168,6 +201,19 @@ Nada aqui gasta dinheiro. O que toca produção (migrations, deploy das function
 | DI-087 | P3 | S | Stripe Checkout: locale, código promocional sob flag e texto de reforço | ✅ Feito | 🚀 aplicar em produção | DI-009 |
 | DI-088 | P3 | M | Dívida: casts as any, código morto e lint estrito | 🟡 Parcial | — | DI-057 |
 | DI-089 | P3 | S | Higiene do repositório: branches, worktree, seed script e telemetria versionada | 🟡 Parcial | 👤 ação do dono | DI-060 |
+| DI-090 | P0 | M | Publicar o quiz pela Lei Orgânica 1/2026: o site no ar ainda usa 5 anos de residência | 🟡 Parcial | 🚀 aplicar em produção · 👤 ação do dono | — (depois do PR #16) |
+| DI-091 | P1 | S | Tempo de residência conta só a partir do título: a espera do pedido na AIMA deixou de contar | ✅ Feito | 🚀 aplicar em produção | DI-090 |
+| DI-092 | P1 | M | Casamento e união de facto: faixa de 6 anos, filhos portugueses e laços medidos pelo art. 6.º | ✅ Feito | 🚀 aplicar em produção | DI-090 |
+| DI-093 | P1 | S | Netos: requisitos das alíneas c) a h) do art. 6.º, além dos laços | ✅ Feito | 🚀 aplicar em produção | DI-090, DI-094 |
+| DI-094 | P1 | M | Naturalização: teste de conhecimentos, declaração solene e subsistência não são perguntados | ✅ Feito | 🚀 aplicar em produção | DI-090 |
+| DI-095 | P1 | S | Ex-colônias: o quiz dá `strong` a quem se mudou antes de 1974, mas a via do DL 308-A/75 saiu da lei | 🟡 Parcial | 👤 ação do dono · 🚀 aplicar em produção | DI-090 |
+| DI-096 | P2 | S | Apátridas: via própria com 4 anos de residência | ✅ Feito | 🚀 aplicar em produção | DI-091 |
+| DI-097 | P2 | S | Pedido protocolado antes de 19/05/2026 segue a lei antiga | ✅ Feito | 🚀 aplicar em produção | DI-090 |
+| DI-098 | P2 | S | Condenações: impedimento só para prisão efetiva acima de 3 anos em crimes graves, com ponderação | 🟡 Parcial | 👤 ação do dono · 🚀 aplicar em produção | DI-090 |
+| DI-099 | P1 | M | Regulamento da Nacionalidade (aprovado em 29/10/2026): incorporar quando sair no Diário da República | ⬜ A fazer | 🚀 aplicar em produção | DI-090, DI-094 |
+| DI-100 | P3 | S | Menores nascidos em Portugal: residência atual do pai ou da mãe e requisitos a partir dos 16 anos | ✅ Feito | 🚀 aplicar em produção | DI-090 |
+| DI-101 | P1 | M | Perda da nacionalidade (caso E): a lei de 2026 restringiu a via, e o quiz dá `strong` e bônus a todos | 🟡 Parcial | 👤 ação do dono · 🚀 aplicar em produção | DI-090 |
+| DI-102 | P2 | S | `LEGAL_FACTS`: consulado com presença física, adoção por declaração e vias que saíram da lei | 🟡 Parcial | 🚀 aplicar em produção | DI-090 |
 
 ## Detalhe dos cards
 
@@ -1509,5 +1555,264 @@ Nada aqui gasta dinheiro. O que toca produção (migrations, deploy das function
 - **Arquivos:** `scripts/generate-quiz-seed.mjs`, `.gitignore`
 - **Nota para o dono:** Mostrar o diff do worktree antes de removê-lo; apagar as branches remotas exige aprovação.
 - **Implementação:** 🟡 Parcial no pacote W4-06 (onda 4). Commit e9ad649. Feito: (1) generate-quiz-seed.mjs. Sem opção só imprime o SQL. --migration [nome] cria uma migration NOVA (flag 'wx'), com timestamp depois da mais recente, e não cria nada se o quiz não mudou (hash no cabeçalho). --out recusa arquivo existente e qualquer caminho dentro de supabase/migrations. Usa o tsx local. Testes: 'rodar 2x não altera migrations' em scripts/generate-quiz-seed.test.mjs, mais 11 testes puros em scripts/lib/quiz-seed.test.mjs. (2) O SQL não apaga mais nada: o seed antigo fazia TRUNCATE ... CASCADE, e o Postgres avisa 'truncate cascades to table assessments' (FK current_question_id), ou seja, aplicado em produção apagaria os diagnósticos. Agora é upsert por chave natural, is_active=FALSE para o que saiu do código e snapshot em form_versions. Validei num Postgres local descartável (Docker, já parado): aplicado 2x preserva o diagnóstico, desativa o que só existia no banco e chega ao mesmo estado de um banco novo. (3) .spec/.usage.jsonl tirado do git (git rm --cached) e posto no .gitignore, junto com deno.lock. (4) docs/testes.md agora reúne o TESTING.md, que ficou só como ponteiro: comandos, projeto android (Pixel 7), tag @mock-backend e npm run test:e2e:mock, seed do quiz e flags do Checkout. Não feito, pela diretriz: não apaguei branches, o worktree nem os 15 modelos duplicados do .spec (idênticos byte a byte aos de .spec/templates/). A limpeza recomendada, com os comandos, está em docs/operacao/higiene-repositorio.md e depende da aprovação do dono.
+
+</details>
+
+<details><summary><b>DI-090</b> [P0] Publicar o quiz pela Lei Orgânica 1/2026: o site no ar ainda usa 5 anos de residência — ✅ Feito</summary>
+
+- **Área:** quiz + backend · **Tipo:** conformidade-legal · **Esforço:** M · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Desde 19/05/2026, a naturalização por residência exige 7 anos (países de língua oficial portuguesa e UE) ou 10 anos (demais), e bisnetos precisam de 5 anos de residência legal. O site no ar ainda aplica a regra antiga: quem responde hoje recebe um pré-resultado errado, e o relatório pago parte das mesmas respostas.
+- **Evidência:** Bundle no ar em 07/12/2026 (`/assets/quiz-questions-DKkWneOd.js`): o caso D oferece `menos_5` e `mais_5`, com o `reason` "Você está a caminho da naturalização: falta completar 5 anos de residência legal". No caso C, `c3_tempo_portugal` = `5_ou_mais` sai `strong` com "Você nasceu em Portugal e mora no país há 5 anos ou mais: essas são as condições principais para o pedido". A lei republicada traz o art. 6.º, n.º 1, b), com 7 ou 10 anos, e o n.º 8, com 5 anos para bisnetos.
+- **Proposta:**
+  1. Commitar a correção da branch `claude/lei-2026-triagem-10-euros`. Ela mistura três assuntos: a lei de 2026, a mensalidade de €10 e os textos de triagem. O dono decide se a lei sai sozinha, em commit e PR próprios, ou junto com o €10. Recomendado: sozinha, porque não precisa esperar o Price do Stripe. Nesse caso, o PR leva só a migration `20261106000000`; a `20261106000100` (e-mails) vai com o PR dos textos de triagem, para o `db push` não aplicar as duas juntas.
+  2. Antes de publicar, corrigir a pergunta `c3_progenitor_residencia`. A alínea e) do art. 1.º, n.º 1 exige que o pai ou a mãe tenha nascido em Portugal **e** morasse no país na data do nascimento, mas a pergunta aceita só o nascimento. Texto novo: "Quando você nasceu, seu pai ou sua mãe morava legalmente em Portugal havia pelo menos 5 anos, ou tinha nascido em Portugal e morava no país?". Mudar também o `label` em `pathways.ts`.
+  3. PR com CI verde e merge depois do PR #16.
+  4. Release na mesma janela, como pede o cabeçalho da migration: a `20261106000000` (testada antes em banco local); as functions `compute-eligibility`, `generate-explanation` e `chat-completion`; e o front.
+- **Critérios de aceite:**
+  - No ar, o caso D oferece "Menos de 7 anos / Entre 7 e 9 anos / 10 anos ou mais" e pergunta a nacionalidade (`d2b_nacionalidade`)
+  - O caso A com bisavô pergunta `a7_residencia_5_anos`, e o caso C pergunta `c3_progenitor_residencia`, cujo texto cita nascimento **e** residência do pai ou da mãe
+  - O bundle no ar não tem `menos_5`, `mais_5` nem `c3_tempo_portugal`, e as opções ativas de `form_question_options` também não
+  - `compute-eligibility` devolve o mesmo score e as mesmas vias que o front para 3 respostas de teste (casos A com bisavô, C e D)
+  - `npm run test`, `npm run test:functions`, `npm run typecheck` e o E2E mock passam
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, `supabase/migrations/20261106000000_quiz_lei_nacionalidade_2026.sql`
+- **Nota para o dono:** Merge, migration e deploy só com o seu ok, dado uma vez para a cadeia toda. O resto do pacote M1 parte desta branch.
+- **Implementação:** ✅ Feito na branch `claude/lei-nacionalidade-2026`, refeita a partir da `main` só com a parte da lei (sem o plano de €10 nem os textos de triagem). `c3_progenitor_residencia` corrigida para "nasceu em Portugal e morava no país". O quiz vai ao banco pela migration nova `20261207132200_quiz_lei_nacionalidade_2026.sql`, gerada pelo `generate-quiz-seed`; a `20261106000000` da branch antiga não é usada.
+
+</details>
+
+<details><summary><b>DI-091</b> [P1] Tempo de residência conta só a partir do título: a espera do pedido na AIMA deixou de contar — ✅ Feito</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** sim
+- **Problema:** A LO 1/2024 tinha incluído no art. 15.º o n.º 4: o tempo contava desde o pedido da autorização de residência, se ela fosse deferida. A lei de 2026 revogou esse número. Agora só conta o tempo com título, visto ou autorização válidos (art. 15.º, n.º 1), e períodos com interrupção podem ser somados se couberem em 6, 9 ou 12 anos (n.º 3). O n.º 2 ressalva os regimes da UE e da CPLP. Quem conta desde o pedido na AIMA marca uma faixa maior do que a real e recebe "cumpre o prazo" sem cumprir. Além disso, o cidadão da UE, que tem certificado de registo e não "autorização de residência", cai em "sem situação regularizada" na pergunta `d1_situacao_legal`.
+- **Evidência:** Lei Orgânica 1/2026, art. 5.º (revoga o n.º 4 do art. 15.º); LO 1/2024, art. 15.º, n.º 4. Na branch, `d2_tempo_autorizacao` pergunta só "Há quanto tempo você reside legalmente em Portugal?". `d1_situacao_legal` pergunta "Já tem Autorização de Residência?". `LEGAL_FACTS` cita o intervalo de 9/12 anos, mas não a revogação.
+- **Proposta:**
+  1. `helpText` em `d2_tempo_autorizacao`, com redação aprovada pela advogada. Rascunho: "Some só os períodos em que você tinha visto, autorização ou título de residência válido (cidadão da UE: certificado de registo), contados de quando passaram a valer. O tempo de espera do pedido não conta mais. Períodos com interrupção podem ser somados se couberem em 9 anos (país de língua portuguesa ou UE) ou em 12 anos (demais países)."
+  2. `helpText` equivalente em `a7_residencia_5_anos`, que segue o mesmo intervalo de 9 ou 12 anos.
+  3. Novo texto de `d1_situacao_legal`, que aceite o certificado de registo da UE.
+  4. Em `LEGAL_FACTS`: "o prazo conta só os períodos com título; o tempo de espera do pedido deixou de contar (art. 15.º, n.º 4, revogado)".
+- **Critérios de aceite:**
+  - `d2_tempo_autorizacao` e `a7_residencia_5_anos` mostram o texto de contagem no celular e no computador
+  - A migration nova do seed grava o `help_text` das duas perguntas e o novo texto de `d1_situacao_legal`
+  - Cidadão da UE com certificado de registo segue para o ramo de residência legal
+  - `LEGAL_FACTS` traz a regra, com teste da frase
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed
+- **Nota para o dono:** Pedidos feitos antes de 19/05/2026 seguem a contagem antiga (ver DI-097). Fazer junto com o DI-096, que mexe nas mesmas perguntas.
+- **Implementação:** ✅ Feito. `helpText` em `d1_situacao_legal`, `d2_tempo_autorizacao` e `a7_residencia_5_anos`, com a contagem só com título e a soma de períodos; `d1` aceita o certificado de registo da UE; regra em `LEGAL_FACTS`. Redação ainda sem revisão da advogada.
+
+</details>
+
+<details><summary><b>DI-092</b> [P1] Casamento e união de facto: faixa de 6 anos, filhos portugueses e laços medidos pelo art. 6.º — ✅ Feito</summary>
+
+- **Área:** quiz + backend + IA · **Tipo:** conformidade-legal · **Esforço:** M · **Pacote:** M1 · **Mobile:** sim
+- **Problema:** Desde a LO 2/2020, casamento ou união com 6 anos ou mais, ou com filhos portugueses em comum, afasta a oposição por falta de laços. O quiz já errava antes de 2026, porque nunca separou essas faixas. A lei de 2026:
+  - manteve a regra, agora como "mais de seis anos" (art. 9.º, n.º 2);
+  - endureceu o caso de 3 a 6 anos sem filhos portugueses: os laços passaram a ser medidos pelas alíneas c) a i) do art. 6.º, ou seja, teste de língua e cultura, direitos e deveres, declaração solene e subsistência (art. 9.º, n.º 1, a);
+  - com mais de 6 anos ou com filhos, só deixa oposição pelas alíneas f) a h) (condenação grave, ameaça à segurança, sanção internacional);
+  - dá ao Ministério Público 2 anos, contados do registo, para se opor (art. 10.º, n.º 1).
+  O quiz só separa "mais de 3" de "menos de 3" e dá match `strong` a qualquer casamento com mais de 3 anos.
+- **Evidência:** Lei republicada, arts. 3.º, n.º 4, 9.º, n.ºs 1 e 2, e 10.º, n.º 1; LO 2/2020, art. 9.º, n.ºs 2 e 3. Branch: `b1_tempo_casamento` com `mais_3_anos` (score 60) e `menos_3_anos` (15), nos dois lados. `suggestVisas` e `pathways.ts` dão `strong` a `mais_3_anos`, com o `reason` "você cumpre o prazo exigido para o pedido". No ar, o mesmo `strong`.
+- **Proposta:**
+  1. `b1_tempo_casamento` com três opções, nos termos da lei: "Menos de 3 anos" (`menos_3_anos`), "Mais de 3 e até 6 anos" (`3_a_6_anos`) e "Mais de 6 anos" (`mais_6_anos`). O `mais_3_anos` antigo fica inativo e é lido como `3_a_6_anos`, por alias no front e em `pathways.ts`.
+  2. Pergunta nova `b2_filhos_comuns`: "Vocês têm filho(s) em comum com nacionalidade portuguesa?" (sim/não), só para quem tem mais de 3 anos.
+  3. Match: `strong` com mais de 6 anos ou com filhos em comum; `possible` com 3 a 6 anos sem filhos, com `reason` sobre laços, teste e subsistência; `weak` com menos de 3 anos.
+  4. Scores no front e no `quiz-engine`, com valores definidos no PR e teste.
+  5. `LEGAL_FACTS` com a regra dos 6 anos, dos filhos e do prazo de oposição.
+- **Critérios de aceite:**
+  - As três faixas e a pergunta dos filhos aparecem só no caso B
+  - Com 3 a 6 anos e sem filhos portugueses, o match é `possible` e o `reason` cita laços, teste e subsistência
+  - O match segue a regra acima, com teste em `quiz-questions.test.ts` e paridade em `pathways_test.ts`
+  - Um diagnóstico antigo com `mais_3_anos` abre sem erro e sai `possible`, igual no front e no servidor
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed
+- **Nota para o dono:** A advogada revisa os textos do caso B antes de publicar.
+- **Implementação:** ✅ Feito. `b1_tempo_casamento` com `menos_3_anos` (15), `3_a_6_anos` (35) e `mais_6_anos` (60); `b2_filhos_comuns` só na faixa de 3 a 6 anos, sem score. `mais_3_anos` antigo é lido como `3_a_6_anos` (front e servidor, também no score). Regra dos 6 anos, dos filhos e do prazo de oposição em `LEGAL_FACTS`.
+
+</details>
+
+<details><summary><b>DI-093</b> [P1] Netos: requisitos das alíneas c) a h) do art. 6.º, além dos laços — ✅ Feito</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Para netos, a lei exige, além da declaração e dos laços (art. 1.º, n.º 1, d), os requisitos das alíneas c) a h) do art. 6.º, n.º 1 (art. 1.º, n.º 3): teste de língua, cultura, história e símbolos; direitos e deveres; declaração solene; nenhuma condenação grave, ameaça à segurança ou sanção internacional. A LO 1/2024 exigia só a língua e a não condenação. Para quem é de país de língua oficial portuguesa, presume-se o conhecimento da língua, salvo falta de domínio manifesta (art. 6.º, n.º 10); cultura, história e símbolos continuam exigidos. O `reason` do caso A com avô fala só de "língua e cultura", e o match `strong` depende apenas de documento e laços.
+- **Evidência:** Lei republicada, arts. 1.º, n.º 3, e 6.º, n.º 10; LO 1/2024, art. 1.º, n.º 3. Branch: `reason` de `suggestVisas` (caso A, `avo`) e de `pathways.ts`. `LEGAL_FACTS` já cita as alíneas c) a h).
+- **Proposta:**
+  1. `reason` do caso A com avô, em versão curta: "teste de cultura e história, declaração solene e documentos do antepassado; para o brasileiro, presume-se a língua". O detalhe completo vai em `LEGAL_FACTS`, por causa do corte em 200 caracteres.
+  2. Mostrar ao neto a pergunta de subsistência e preparo criada no DI-094, sem pontuar até o DI-099 definir o teste.
+  3. `LEGAL_FACTS`: acrescentar só a presunção da língua para quem é de país de língua portuguesa (art. 6.º, n.º 10), que cai se a falta de domínio for manifesta.
+- **Critérios de aceite:**
+  - O `reason` do caso A com avô cita o teste, a declaração solene e a presunção só da língua
+  - A pergunta do DI-094 aparece para netos, com `display_conditions` na migration nova
+  - A paridade front/servidor passa
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed
+- **Implementação:** ✅ Feito. `reason` dos netos com laços, teste de cultura e história, declaração solene, documentos e a presunção da língua. Diferente da proposta: netos não recebem a pergunta de renda, porque o art. 1.º, n.º 3 exige deles as alíneas c) a h), sem a i) (subsistência).
+
+</details>
+
+<details><summary><b>DI-094</b> [P1] Naturalização: teste de conhecimentos, declaração solene e subsistência não são perguntados — ✅ Feito</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** M · **Pacote:** M1 · **Mobile:** sim
+- **Problema:** A lei de 2026 passou a exigir na naturalização: teste ou certificado de língua, cultura, história e símbolos (art. 6.º, n.º 1, c); conhecimento de direitos e deveres e da organização política do Estado (d); declaração solene de adesão ao Estado de direito democrático (e); capacidade de subsistência (i). Bisnetos também precisam das alíneas c) a i), porque o n.º 8 dispensa só a b). O quiz mede só o tempo e dá `strong` só pelo tempo: quem não tem meios de subsistência recebe a mesma resposta de quem tem.
+- **Evidência:** Lei republicada, art. 6.º, n.º 1, c) a e) e i), e n.º 8. Branch: no caso D, `cumprePrazo` usa só `d1`, `d2` e `d2b`. `LEGAL_FACTS` diz, para bisnetos, só "5 anos de residência legal". Notícia do ECO de 29/10/2026: o regulamento aprovado trata do teste e da subsistência.
+- **Proposta:**
+  1. Pergunta nova `d9_subsistencia`: "Hoje você tem renda própria em Portugal (trabalho, empresa, aposentadoria ou outra fonte regular)?" (sim / não / prefiro não dizer), no caso D, para bisnetos e para netos (DI-093). No `QUESTION_CATALOG`, ela entra depois das perguntas-pai.
+  2. O teste de conhecimentos e a declaração solene viram texto no resultado do caso D e dos bisnetos, sem pergunta nova, para não aumentar o abandono.
+  3. Match do caso D: `strong` só com prazo cumprido e subsistência "sim"; `possible` com "não" ou "prefiro não dizer", com texto do que falta. Sem resposta de `d9_subsistencia` (diagnóstico anterior), o match segue a regra atual, como já se faz com `a7_residencia_5_anos`.
+  4. Valor e forma de provar a subsistência ficam para o DI-099.
+  5. `LEGAL_FACTS`: "Bisnetos: 5 anos de residência legal e os requisitos das alíneas c) a i) do art. 6.º, n.º 1 (o n.º 8 dispensa só a alínea b)"; mais a frase de que o teste e a subsistência seguem o regulamento.
+- **Critérios de aceite:**
+  - `d9_subsistencia` aparece só nos ramos previstos e tem `display_conditions` na migration nova
+  - O caso D com prazo cumprido e sem subsistência não sai `strong` (teste)
+  - Um diagnóstico antigo sem `d9_subsistencia` mantém o match que tinha (teste)
+  - A paridade front/servidor passa e o E2E do caso D é atualizado
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed, `e2e/`
+- **Implementação:** ✅ Feito. `a8_subsistencia` (bisneto com os 5 anos) e `d9_subsistencia` (caso D com residência regularizada), sem score. Sem renda, o match deixa de ser `strong`; diagnóstico antigo sem a resposta mantém o match. Teste de conhecimentos e declaração solene entram no `reason`, sem pergunta nova. Valores da subsistência ficam para o DI-099.
+
+</details>
+
+<details><summary><b>DI-095</b> [P1] Ex-colônias: o quiz dá `strong` a quem se mudou antes de 1974, mas a via do DL 308-A/75 saiu da lei — 🟡 Parcial</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Desde a LO 2/2020, o art. 6.º, n.º 9 dava a naturalização, gratuita e com dispensa das alíneas a) a c), a quem não conservou a nacionalidade pelo DL 308-A/75 por ter menos de 5 anos de residência em Portugal em 25/04/1974 e continuou no país. A LO 1/2026 trocou o n.º 9 por "serviços relevantes ao Estado português" e não cita mais o 308-A/75. Quem tinha 5 anos ou mais de domicílio em 25/04/1974 conservou a nacionalidade pelo próprio DL 308-A/75, que é um diploma separado e não foi revogado. O quiz não separa os dois grupos e dá 65 pontos e `strong` a todos que se mudaram antes de 25/04/1974. Para quem chegou depois, fala de uma "nova legislação sobre ex-colônias" que não existe.
+- **Evidência:** Lei republicada, art. 6.º, n.º 9 (nenhuma ocorrência de "308-A" no texto); LO 2/2020 e LO 1/2024, art. 6.º, n.º 9. Branch: `f2_quando_mudou` com `antes_1974` (65) e `depois_1974` (20), nos dois lados. `suggestVisas` sai `strong` com "pode dar direitos especiais"; `pathways.ts` diz "pode conferir direitos especiais".
+- **Proposta:**
+  1. Pedir parecer à advogada: o grupo com 5 anos ou mais de domicílio só precisa provar a nacionalidade? O grupo com menos de 5 anos ainda tem alguma via (art. 6.º, n.º 6, ou naturalização geral)? Vale separar a pergunta em "antes de 25/04/1969" e "entre 1969 e 1974"?
+  2. Sem esperar o parecer: caso F com match `possible`, sem "direitos especiais" nem "nova legislação", com texto de avaliação individual. Score de `antes_1974` reduzido no front, no `quiz-engine` e no banco.
+  3. Depois do parecer: ajustar perguntas e `LEGAL_FACTS`.
+- **Critérios de aceite:**
+  - Parecer registrado em `docs/`, com data e conclusão
+  - O caso F não sai `strong` sem base legal confirmada
+  - A migration nova grava o score novo, e a paridade de score front/servidor passa
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, `src/data/nationality-paths.ts`, migration nova do seed
+- **Nota para o dono:** O item (2) é conservador e pode sair logo depois do DI-090. Os itens (1) e (3) dependem do parecer.
+- **Implementação:** 🟡 Parcial. Item (2) feito: caso F sempre `possible`, sem "direitos especiais"; `antes_1974` vale 30 e o caso F soma 35 só ao denominador (`CASE_F_WEIGHT`), para não sair como compatibilidade alta. Faltam o parecer da advogada e o ajuste das perguntas.
+
+</details>
+
+<details><summary><b>DI-096</b> [P2] Apátridas: via própria com 4 anos de residência — ✅ Feito</summary>
+
+- **Área:** quiz + backend · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** A lei de 2026 dá a nacionalidade ao apátrida com 4 anos de residência legal (art. 6.º, n.º 3), somados num intervalo de até 6 anos (art. 15.º, n.º 3), mais os requisitos das alíneas c) a h), sem o de subsistência. O procedimento é gratuito (n.º 12). O quiz não tem essa opção: o apátrida cai em "De outro país" e recebe a exigência de 10 anos.
+- **Evidência:** Lei republicada, arts. 6.º, n.ºs 3 e 12, e 15.º, n.º 3. Branch: `d2b_nacionalidade` só tem `cplp_ue` e `outra`, e só aparece para `7_a_9`; `d2_tempo_autorizacao` começa em "Menos de 7 anos".
+- **Proposta:**
+  1. Opção `apatrida` em `d2b_nacionalidade`: "Não tenho nenhuma nacionalidade (apátrida)".
+  2. `d2b_nacionalidade` passa a vir antes de `d2_tempo_autorizacao`, para quem tem residência regularizada, e deixa de depender da faixa de tempo.
+  3. Em `d2_tempo_autorizacao`, a opção `menos_7` sai e entram `menos_4` e `4_a_6`. O `menos_7` antigo é lido como `menos_4`.
+  4. O apátrida cumpre o prazo a partir de 4 anos, e o texto cita a gratuidade.
+  5. `LEGAL_FACTS` com a via.
+- **Critérios de aceite:**
+  - Apátrida com 4 a 6 anos sai com prazo cumprido; quem não é apátrida, na mesma faixa, não
+  - Um diagnóstico antigo com `menos_7` abre sem erro
+  - A paridade front/servidor passa
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed
+- **Nota para o dono:** O público é pequeno. Fazer junto com o DI-091, que mexe nas mesmas perguntas.
+- **Implementação:** ✅ Feito. `d2b_nacionalidade` vem antes de `d2` para toda residência regularizada, com a opção `apatrida`; `d2` com `menos_4` (0), `4_a_6` (10), `7_a_9` (40) e `10_ou_mais` (60). Apátrida com 4 anos sai `strong`, sem exigir renda, e o texto cita a gratuidade. `menos_7` antigo é lido como `menos_4`.
+
+</details>
+
+<details><summary><b>DI-097</b> [P2] Pedido protocolado antes de 19/05/2026 segue a lei antiga — ✅ Feito</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Os procedimentos pendentes em 19/05/2026 seguem a redação anterior da lei (Lei Orgânica 1/2026, art. 7.º, n.º 2): 5 anos, contagem desde o pedido do título, regra antiga do casamento. O quiz aplica a lei nova a todos. Quem já tem pedido em andamento recebe "não cumpre" e pode achar que perdeu o direito.
+- **Evidência:** Lei Orgânica 1/2026, art. 7.º. `LEGAL_FACTS` já cita a regra, mas o quiz não pergunta.
+- **Proposta:**
+  1. Pergunta nova `g1_pedido_em_andamento`, para quem escolhe nacionalidade, com tema próprio ou um tema existente: "Você já deu entrada num pedido de nacionalidade portuguesa?", com as opções "Sim, antes de 19/05/2026", "Sim, depois" e "Não".
+  2. Com "antes", o pré-resultado mostra uma via própria, `pedido_lei_anterior`, com match `possible`: o pedido segue a lei anterior, e a pessoa deve acompanhar pelo IRN. O score não muda.
+  3. A via ganha uma entrada em `src/data/nationality-paths.ts`. O contexto da IA já recebe a resposta pelo `QUESTION_CATALOG`.
+- **Critérios de aceite:**
+  - A resposta "antes" mostra a via `pedido_lei_anterior` no pré-resultado e entra no contexto do relatório
+  - O teste "todo code tem entrada em nationality-paths" passa
+  - A paridade front/servidor passa
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `src/data/nationality-paths.ts`, migration nova do seed
+- **Implementação:** ✅ Feito de outro jeito: em vez de uma pergunta nova (mais uma etapa no quiz), o resultado ganhou um item na FAQ ("Meu pedido já estava em andamento em 19 de maio de 2026?"), visível antes da compra, e a regra está em `LEGAL_FACTS`.
+
+</details>
+
+<details><summary><b>DI-098</b> [P2] Condenações: impedimento só para prisão efetiva acima de 3 anos em crimes graves, com ponderação — 🟡 Parcial</summary>
+
+- **Área:** IA + quiz · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Na LO 2/2020, qualquer crime com pena de prisão de 3 anos ou mais impedia a naturalização. Agora o impedimento vale só para prisão efetiva acima de 3 anos por terrorismo, criminalidade violenta, especialmente violenta ou altamente organizada, crimes contra a segurança do Estado ou auxílio à imigração ilegal (art. 6.º, n.º 1, f). É uma presunção: o Ministério Público pondera o caso, e a pessoa pode contestar na Justiça (n.ºs 14 a 16). A regra vale também para o casamento (art. 3.º, n.º 4), para netos (art. 1.º, n.º 3) e para menores a partir dos 16 anos (art. 6.º, n.º 2, c). `LEGAL_FACTS` diz só "não condenação nos termos da lei", o que deixa a IA livre para assustar ou tranquilizar sem base.
+- **Evidência:** Lei republicada, arts. 1.º, n.º 3, 3.º, n.º 4, e 6.º, n.º 1, f) a h), n.º 2, c), e n.ºs 11 e 14 a 16; LO 2/2020, art. 6.º, n.º 1, d). `LEGAL_FACTS` em `prompts.ts`.
+- **Proposta:**
+  1. `LEGAL_FACTS` com a regra exata, a ponderação e os grupos a que se aplica. Pedidos: certificados de registo criminal de Portugal e dos países de nascimento, de nacionalidade e de residência após os 16 anos (n.º 11, b). A IA não conclui nada sobre antecedentes: só recomenda falar com um advogado se a pessoa os mencionar.
+  2. Levar à advogada uma incoerência do próprio texto: o n.º 11 fala em prova de não condenação "igual ou superior a 2 anos", enquanto a alínea f) diz "superior a 3 anos".
+  3. Decisão do dono: perguntar no quiz ou não. Recomendação: não perguntar, porque é dado sensível (RGPD), e só informar no relatório.
+- **Critérios de aceite:**
+  - `LEGAL_FACTS` atualizado, com teste da frase
+  - Decisão do dono registrada no ESTADO.md
+- **Arquivos:** `supabase/functions/_shared/prompts.ts`
+- **Nota para o dono:** O item (1) é barato e pode sair cedo. Se decidir perguntar, o card vira M e precisa de base legal RGPD para tratar dado de condenação.
+- **Implementação:** 🟡 Parcial. Item (1) feito: `LEGAL_FACTS` com a regra exata, a ponderação, os certificados pedidos e a instrução de não concluir nada sobre antecedentes. Faltam a decisão do dono (perguntar ou não; recomendação: não) e levar à advogada a incoerência de 2 contra 3 anos do n.º 11.
+
+</details>
+
+<details><summary><b>DI-099</b> [P1] Regulamento da Nacionalidade (aprovado em 29/10/2026): incorporar quando sair no Diário da República — ⬜ A fazer</summary>
+
+- **Área:** quiz + IA + conteúdo · **Tipo:** conformidade-legal · **Esforço:** M · **Pacote:** M1 · **Mobile:** não
+- **Problema:** O Conselho de Ministros aprovou em 29/10/2026 o decreto-lei que altera o Regulamento da Nacionalidade (Decreto-Lei 237-A/2006). Pela notícia, ele trata do teste de língua, cultura, história e instituições, da subsistência, da declaração de adesão ao Estado de direito democrático e da recolha de dados biométricos (art. 12.º-C da lei). Até 07/12/2026, não foi encontrada a publicação no Diário da República. O prazo de 90 dias da lei venceu em 16/08/2026. Sem esse texto, o quiz e o relatório não dizem como é o teste, quanto é a subsistência nem que documentos levar.
+- **Evidência:** ECO, 29/10/2026, "Governo aprova regulamentação para aplicar Lei da Nacionalidade". Lei Orgânica 1/2026, art. 4.º.
+- **Proposta:**
+  1. Conferir toda semana a página consolidada do regulamento no Diário da República. A checagem pode ser agendada.
+  2. Quando o texto sair: atualizar `LEGAL_FACTS`; ligar o score de `d9_subsistencia` (DI-094) às regras publicadas; preencher em `src/data/nationality-paths.ts`, com a advogada, os documentos das vias afetadas (teste, declaração solene, biometria).
+  3. Registrar a data de entrada em vigor e as regras de transição.
+  4. Pedir à advogada que confirme se os pedidos por residência estão parados à espera do regulamento. Se estiverem, incluir um aviso no resultado do caso D.
+- **Critérios de aceite:**
+  - Número e data do decreto-lei registrados em `LEGAL_FACTS` e no ESTADO.md
+  - Teste, subsistência e declaração descritos no relatório conforme o texto publicado
+  - A migration nova grava os scores que mudarem, e a paridade front/servidor passa
+- **Arquivos:** `supabase/functions/_shared/prompts.ts`, `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `src/data/nationality-paths.ts`, migration nova do seed
+- **Nota para o dono:** Bloqueado até a publicação. Notícia e rede social não servem como fonte do texto.
+
+</details>
+
+<details><summary><b>DI-100</b> [P3] Menores nascidos em Portugal: residência atual do pai ou da mãe e requisitos a partir dos 16 anos — ✅ Feito</summary>
+
+- **Área:** quiz + IA · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Para o menor nascido em Portugal, vale a residência legal de 5 anos do pai ou da mãe **no momento do pedido** (art. 6.º, n.º 2, a), mas `c3_progenitor_residencia` pergunta a residência na data do nascimento. A partir dos 16 anos (idade da imputabilidade penal), o menor também precisa das alíneas e) a h) do art. 6.º, n.º 1: declaração solene e nenhuma condenação grave, ameaça à segurança ou sanção internacional (n.º 2, c). O pedido é gratuito (n.º 12). Hoje, o `reason` do menor cita só a residência dos pais e a escola. Além disso, o rótulo de `c1_maior_idade`, "(mais de 18 anos)", exclui quem tem exatamente 18.
+- **Evidência:** Lei republicada, art. 6.º, n.ºs 2 e 12. Branch: `suggestVisas` caso C, ramo `menor` (`reason` com 188 caracteres); `c1_maior_idade`.
+- **Proposta:**
+  1. Para menores, perguntar se o pai ou a mãe tem hoje 5 anos de residência legal, ou explicar essa diferença no `reason`.
+  2. Texto do ramo `menor`, no front e em `pathways.ts`: "A partir dos 16 anos, o pedido também exige a declaração solene de adesão aos princípios do Estado de direito democrático e a ausência de condenação grave ou de ameaça à segurança (art. 6.º, n.º 2, c). O pedido do menor é gratuito." A regra também entra em `LEGAL_FACTS`, por causa do corte em 200 caracteres.
+  3. Rótulo de `c1_maior_idade`: "18 anos ou mais".
+- **Critérios de aceite:**
+  - O ramo do menor trata da residência atual do pai ou da mãe
+  - Texto atualizado nos dois lados e em `LEGAL_FACTS`, com a paridade passando
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, migration nova do seed (se mudar pergunta ou rótulo)
+- **Implementação:** ✅ Feito. `reason` do menor cita a residência atual de um dos pais, a declaração solene a partir dos 16 anos e a gratuidade; regra completa em `LEGAL_FACTS`; `c1_maior_idade` passou a "Você tem 18 anos ou mais?".
+
+</details>
+
+<details><summary><b>DI-101</b> [P1] Perda da nacionalidade (caso E): a lei de 2026 restringiu a via, e o quiz dá `strong` e bônus a todos — 🟡 Parcial</summary>
+
+- **Área:** quiz + backend + IA · **Tipo:** conformidade-legal · **Esforço:** M · **Pacote:** M1 · **Mobile:** não
+- **Problema:** Na LO 2/2020, o art. 6.º tinha duas vias para quem já foi português. O n.º 4 ("concede") valia para quem perdeu a nacionalidade e nunca adquiriu outra, com dispensa das alíneas b) e c). O n.º 6 ("pode conceder") valia para quem, não sendo apátrida, já tinha tido a nacionalidade portuguesa. A LO 1/2026 deixou só o novo n.º 6: o Governo "pode conceder", com dispensa **só** da alínea b), a quem mantém laços de ligação efetiva, perdeu a nacionalidade e nunca adquiriu outra. Continuam o art. 4.º (perda por declaração durante a incapacidade) e os arts. 30.º e 31.º (perda pela Lei 2098). O quiz dá match `strong` a todo o caso E e soma um bônus fixo (+55 de 70).
+- **Evidência:** Lei republicada, arts. 4.º, 6.º, n.º 6, 30.º e 31.º; LO 2/2020, art. 6.º, n.ºs 4 e 6. Branch: `calculateScore` soma `total += 55; max += 70` para o caso E; `suggestVisas` e `pathways.ts` dão `strong` ao caso E.
+- **Proposta:**
+  1. Sem esperar o parecer: tirar o `strong` e o bônus fixos (match `possible`, com texto de avaliação conforme o modo da perda), no front e no servidor.
+  2. Pedir parecer à advogada e perguntar como a nacionalidade foi perdida: por casamento ou por aquisição de outra nacionalidade antes de 1981 (arts. 30.º e 31.º); sem nunca ter tido outra nacionalidade (art. 6.º, n.º 6); por declaração durante a incapacidade (art. 4.º); outros casos (naturalização geral).
+  3. `LEGAL_FACTS` com as vias atuais.
+- **Critérios de aceite:**
+  - O caso E não soma bônus fixo nem sai `strong` sem a resposta sobre a perda
+  - As novas perguntas e opções estão na migration do seed, e a paridade front/servidor passa
+  - Parecer registrado em `docs/`
+- **Arquivos:** `src/data/quiz-questions.ts`, `supabase/functions/_shared/quiz-engine.ts`, `supabase/functions/_shared/pathways.ts`, `supabase/functions/_shared/prompts.ts`, `src/data/nationality-paths.ts`, migration nova do seed
+- **Nota para o dono:** Card criado a partir da revisão do segundo agente. O item (1) é conservador e pode sair logo depois do DI-090.
+- **Implementação:** 🟡 Parcial. Item (1) feito: caso E sempre `possible`, com o bônus reduzido de 55/70 para 35/70 (meio da escala); o texto cita a readquisição por declaração de quem perdeu antes de 1981 por casamento ou por outra nacionalidade (arts. 30.º e 31.º), e as vias atuais estão em `LEGAL_FACTS`. Faltam o parecer da advogada e a pergunta sobre como a nacionalidade foi perdida.
+
+</details>
+
+<details><summary><b>DI-102</b> [P2] `LEGAL_FACTS`: consulado com presença física, adoção por declaração e vias que saíram da lei — 🟡 Parcial</summary>
+
+- **Área:** IA + conteúdo · **Tipo:** conformidade-legal · **Esforço:** S · **Pacote:** M1 · **Mobile:** não
+- **Problema:** A lei de 2026 trouxe mudanças que não pedem pergunta nova, mas que a IA e os textos das vias precisam conhecer.
+  - Declarações de nacionalidade em consulado passaram a exigir a presença física do requerente, salvo impossibilidade comprovada (art. 17.º). Isso atinge filhos e netos que moram fora, o público principal.
+  - A aquisição por adoção passou a ser "mediante declaração", sujeita à oposição do art. 9.º (art. 5.º). Isso atinge a resposta `a6_filiacao` = `adotivo`.
+  - Saíram as vias dos pais de português originário e das comunidades de ascendência portuguesa (antigos n.ºs 8 e 6 do art. 6.º, na redação da LO 2/2020).
+- **Evidência:** Lei republicada, arts. 5.º, 6.º e 17.º; LO 1/2024, art. 17.º ("podem ser prestadas perante os agentes diplomáticos ou consulares"); LO 2/2020, art. 6.º.
+- **Proposta:**
+  1. Três linhas em `LEGAL_FACTS`.
+  2. Presença física no consulado nos "próximos passos" das vias de filhos e netos, em `src/data/nationality-paths.ts`, com a advogada.
+- **Critérios de aceite:**
+  - `LEGAL_FACTS` atualizado, com teste da frase
+  - Os próximos passos das vias de filhos e netos citam a presença física
+- **Arquivos:** `supabase/functions/_shared/prompts.ts`, `src/data/nationality-paths.ts`
+- **Implementação:** 🟡 Parcial. `LEGAL_FACTS` com a presença física no consulado, a adoção por declaração e as vias eliminadas. Falta pôr a presença física nos próximos passos de `src/data/nationality-paths.ts`, que ainda esperam o conteúdo do dono e da advogada.
 
 </details>

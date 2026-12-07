@@ -106,6 +106,11 @@ export function offerFaq(offer: Offer = OFFER): FaqItem[] {
       question: 'A análise substitui uma consulta jurídica?',
       answer: `Não. Ela é informativa: é gerada a partir das suas respostas e das regras da Lei da Nacionalidade, com apoio de inteligência artificial${reviewer}, e indica quando vale procurar um profissional.`,
     },
+    {
+      // Lei Orgânica 1/2026, art. 7.º (DI-097).
+      question: 'Meu pedido já estava em andamento em 19 de maio de 2026. Isso muda algo?',
+      answer: 'Sim. Pedidos que ainda estavam em andamento em 19/05/2026 seguem as regras da lei anterior. O resultado acima usa a lei em vigor desde essa data (Lei Orgânica n.º 1/2026).',
+    },
   ]
   if (isFilledValue(offer.guarantee)) {
     items.push({ question: 'E se eu não ficar satisfeito?', answer: offer.guarantee.trim() })

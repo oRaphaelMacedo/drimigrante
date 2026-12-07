@@ -140,7 +140,7 @@ describe('progresso honesto (DI-040)', () => {
       api.nextQuestion()
     })
     expect(api.currentQuestion?.key).toBe('b1_tempo_casamento')
-    act(() => api.answerQuestion('b1_tempo_casamento', 'mais_3_anos'))
+    act(() => api.answerQuestion('b1_tempo_casamento', 'mais_6_anos'))
     expect(api.nextAction).toBe('results')
     act(() => {
       api.nextQuestion()
@@ -316,7 +316,7 @@ describe('eventos por etapa (DI-068)', () => {
     act(() => api.startQuiz())
     answerAndNext('processo_tipo', 'nacionalidade')
     answerAndNext('caso_tipo', 'B')
-    answerAndNext('b1_tempo_casamento', 'mais_3_anos')
+    answerAndNext('b1_tempo_casamento', 'mais_6_anos')
     await act(async () => {
       const done = api.submitQuiz(LEAD)
       await vi.advanceTimersByTimeAsync(2000)
@@ -347,7 +347,7 @@ describe('envio (DI-041/DI-042)', () => {
     act(() => {
       api.nextQuestion()
     })
-    answerAndNext('b1_tempo_casamento', 'mais_3_anos')
+    answerAndNext('b1_tempo_casamento', 'mais_6_anos')
     expect(api.quizState).toBe('capture')
     expect(api.session.answers.a1_antepassado).toBe('avo')
   }
@@ -373,7 +373,7 @@ describe('envio (DI-041/DI-042)', () => {
     expect(params.answers).toEqual({
       processo_tipo: 'nacionalidade',
       caso_tipo: 'B',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
     })
     expect(params).toMatchObject({ sessionId: firstSession, questionsAnswered: 3, totalQuestions: 3, utmSource: 'teste' })
 
@@ -484,7 +484,7 @@ describe('envio (DI-041/DI-042)', () => {
   it('reenvio que falha não apaga o assessmentId já gravado para a mesma sessão', async () => {
     vi.useFakeTimers()
     const now = new Date().toISOString()
-    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }
+    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }
     localStorage.setItem(
       QUIZ_SESSION_KEY,
       JSON.stringify({ sessionId: 's_1760000000000_reenvio', answers, startedAt: now, updatedAt: now, status: 'in_progress', currentKey: 'contato' }),
@@ -510,7 +510,7 @@ describe('captura (DI-043)', () => {
     act(() => api.startQuiz())
     answerAndNext('processo_tipo', 'nacionalidade')
     answerAndNext('caso_tipo', 'B')
-    answerAndNext('b1_tempo_casamento', 'mais_3_anos')
+    answerAndNext('b1_tempo_casamento', 'mais_6_anos')
     expect(api.quizState).toBe('capture')
   }
 
@@ -524,13 +524,13 @@ describe('captura (DI-043)', () => {
     })
     expect(api.quizState).toBe('question')
     expect(api.currentQuestion?.key).toBe('b1_tempo_casamento')
-    expect(api.currentAnswer).toBe('mais_3_anos')
+    expect(api.currentAnswer).toBe('mais_6_anos')
     expect(api.animationDirection).toBe('backward')
     expect(search(router)).toBe('?passo=3')
     expect(api.session.answers).toMatchObject({
       processo_tipo: 'nacionalidade',
       caso_tipo: 'B',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
     })
     expect(trackedNames().filter((name) => name === 'quiz_back')).toHaveLength(1)
 

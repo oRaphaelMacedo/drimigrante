@@ -62,7 +62,7 @@ const ANSWERS = {
   caso_tipo: 'A,B',
   a1_antepassado: 'pai_mae',
   a2_documento: 'sim',
-  b1_tempo_casamento: 'mais_3_anos',
+  b1_tempo_casamento: 'mais_6_anos',
 }
 
 const FULL_MARKDOWN = [

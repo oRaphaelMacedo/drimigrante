@@ -143,6 +143,38 @@ do Doutor Imigrante → *Deployments* até o status *Ready*.
 
 **Passo 5 — conferência:** checklist da seção 5.
 
+## 3.1 Release de 07/12/2026 (Lei Orgânica 1/2026, cards DI-090 a DI-102)
+
+Só a lei: o quiz, as vias e os prompts da IA pela Lei n.º 37/81 republicada pela
+Lei Orgânica n.º 1/2026 (em vigor desde 19/05/2026). O plano de €10 e os textos
+de triagem da branch `claude/lei-2026-triagem-10-euros` ficaram de fora. As
+perguntas saem do **banco**, então a migration, as functions e o front saem na
+mesma sessão, em sequência curta.
+
+**Passo 1 — functions:** `compute-eligibility`, `generate-explanation` e
+`chat-completion` (usam `_shared/quiz-engine.ts`, `_shared/pathways.ts` e
+`_shared/prompts.ts`). O código novo pontua a resposta antiga pela opção gravada
+enquanto o banco não tem a migration, então esta ordem não zera o score.
+
+**Passo 2 — migration: `supabase db push`**
+
+| Migration | O que faz |
+|---|---|
+| `20261207132200_quiz_lei_nacionalidade_2026` | Quiz gerado por `generate-quiz-seed`: perguntas novas `a8_subsistencia`, `b2_filhos_comuns`, `d2b_nacionalidade` e `d9_subsistencia`; `c3_progenitor_residencia` no lugar de `c3_tempo_portugal`; faixas novas de casamento e de residência. Opções antigas ficam inativas (`mais_3_anos`, `menos_5`, `mais_5`…), com snapshot em `form_versions`. |
+
+**Passo 3 — front:** merge na `main`.
+
+**Passo 4 — conferência:** um quiz do caso D (nacionalidade antes do tempo, faixas
+de 4/7/10 anos, pergunta de renda) e um do caso B (faixa de 3 a 6 anos e filhos);
+`compute-eligibility` com o mesmo score do front.
+
+> A branch `claude/lei-2026-triagem-10-euros` traz a migration antiga
+> `20261106000000_quiz_lei_nacionalidade_2026`, com o quiz anterior a estes cards.
+> Antes de publicar aquela branch, apague essa migration e gere o quiz de novo com
+> `npx tsx scripts/generate-quiz-seed.mjs --migration`; senão o `db push` recusa a
+> migration fora de ordem ou, com `--include-all`, volta o quiz para a versão antiga.
+> Não rode `scripts/backfill-scores.mjs` sem decisão do dono.
+
 ## 4. Publicar as functions
 
 **Pelo workflow (recomendado).** GitHub → Actions →

@@ -5,6 +5,7 @@ import { buildAnalysisContext, clip, MAX_CONTEXT_VALUE_LENGTH, pathwaysFor } fro
 import {
   ANALYSIS_GUARDRAILS,
   ANALYSIS_SECTIONS,
+  LEGAL_FACTS,
   buildChatSystemPrompt,
   buildFullPrompt,
   buildShortPrompt,
@@ -37,7 +38,8 @@ Deno.test('buildContext: sem "Não aplicável" e só perguntas respondidas e vis
       caso_tipo: 'B,D',
       b1_tempo_casamento: 'mais_3_anos',
       d1_situacao_legal: 'sim',
-      d2_tempo_autorizacao: 'mais_5',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: '10_ou_mais',
       d8_filhos_portugal: 'nao',
       // ramo abandonado (não marcou A): não pode aparecer
       a1_antepassado: 'avo',
@@ -47,7 +49,12 @@ Deno.test('buildContext: sem "Não aplicável" e só perguntas respondidas e vis
   assertNotIncludes(ctx, 'Não aplicável')
   assertNotIncludes(ctx, 'Antepassado')
   assertStringIncludes(ctx, 'Tempo de casamento ou união estável: Mais de 3 anos')
-  assertStringIncludes(ctx, 'Tempo com Autorização de Residência: 5 anos ou mais')
+  assertStringIncludes(ctx, 'Tempo de residência legal em Portugal (só períodos com título): 10 anos ou mais')
+  // Resposta antiga do casamento aparece com rótulo legível, não com a chave crua.
+  assertNotIncludes(ctx, 'mais_3_anos')
+  const old = buildAnalysisContext({ processo_tipo: 'nacionalidade', caso_tipo: 'D', d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'mais_5' }, null)
+  assertStringIncludes(old, '5 anos ou mais (resposta antiga')
+  assertNotIncludes(old, 'mais_5')
   assertStringIncludes(ctx, 'Naturalização pelo Casamento')
   assertStringIncludes(ctx, 'Naturalização por Residência')
 })
@@ -105,6 +112,24 @@ Deno.test('prompts: pt-BR, sem persona nem "lawyer", com as 5 seções em markdo
   assertEquals(ANALYSIS_SECTIONS.length, 5)
   for (const title of ANALYSIS_SECTIONS) assertStringIncludes(full, `## ${title}`)
   assertStringIncludes(buildShortPrompt(ctx, 'media'), 'elegibilidade média')
+})
+
+Deno.test('LEGAL_FACTS entra nos dois prompts e traz as regras da Lei Orgânica 1/2026', () => {
+  assertStringIncludes(LEGAL_FACTS, 'prevalecem sobre qualquer conhecimento anterior')
+  assertStringIncludes(LEGAL_FACTS, 'Lei Orgânica n.º 1/2026')
+  assertStringIncludes(LEGAL_FACTS, 'sefarditas')
+  // DI-091: a espera do pedido deixou de contar
+  assertStringIncludes(LEGAL_FACTS, 'art. 15.º, n.º 4, revogado')
+  // DI-092: 6 anos ou filhos portugueses em comum
+  assertStringIncludes(LEGAL_FACTS, 'Com mais de 6 anos ou com filhos portugueses em comum')
+  // DI-096: apátridas
+  assertStringIncludes(LEGAL_FACTS, 'Apátridas: naturalização com 4 anos')
+  // DI-098: condenações
+  assertStringIncludes(LEGAL_FACTS, 'pena de prisão efetiva superior a 3 anos')
+  // DI-102: presença física no consulado
+  assertStringIncludes(LEGAL_FACTS, 'presença física do requerente')
+  assertStringIncludes(composeSystemPrompt(ANALYSIS_GUARDRAILS, null), LEGAL_FACTS)
+  assertStringIncludes(buildChatSystemPrompt(null, 'ctx'), LEGAL_FACTS)
 })
 
 Deno.test('composeSystemPrompt mantém as regras fixas antes do texto editável do banco', () => {

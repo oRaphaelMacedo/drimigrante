@@ -25,9 +25,10 @@ const NEW_ASSESSMENT_ID = '00000000-0000-4000-8000-0000000000e2'
 const ANSWERS = {
   processo_tipo: 'nacionalidade',
   caso_tipo: 'B,D',
-  b1_tempo_casamento: 'mais_3_anos',
+  b1_tempo_casamento: 'mais_6_anos',
   d1_situacao_legal: 'sim',
-  d2_tempo_autorizacao: 'menos_5',
+  d2b_nacionalidade: 'cplp_ue',
+  d2_tempo_autorizacao: 'menos_4',
 }
 
 /** Linha da RPC get_assessment_by_resume_token (sem id, session_id nem user_id). */

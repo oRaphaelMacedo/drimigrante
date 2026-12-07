@@ -136,7 +136,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'processo_tipo', answerKey: 'nacionalidade' },
     options: [
-      { key: 'A', label: 'Sou filho(a), neto(a), bisneto(a) ou trineto(a) de português(a) nato(a)',             score: 0 },
+      { key: 'A', label: 'Sou descendente de português(a) nato(a) (filho, neto, bisneto ou mais distante)',     score: 0 },
       { key: 'B', label: 'Sou casado(a) ou vivo em união estável documentada com cidadão(ã) português(a)',      score: 0 },
       { key: 'C', label: 'Nasci em Portugal, mas não tenho nacionalidade portuguesa',                           score: 0 },
       { key: 'D', label: 'Moro em Portugal',                                                                   score: 0 },
@@ -160,8 +160,8 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     showIf: { questionKey: 'caso_tipo', answerContains: 'A' },
     options: [
       { key: 'pai_mae', label: 'Meu pai ou minha mãe',                                score: 40, aiNote: 'descendência de 1.º grau — elegibilidade alta' },
-      { key: 'avo',     label: 'Meu avô ou minha avó',                                 score: 30, aiNote: 'descendência de 2.º grau — elegibilidade média-alta; laços com Portugal são importantes' },
-      { key: 'bisavo',  label: 'Meu bisavô ou minha bisavó',                           score: 20, aiNote: 'descendência de 3.º grau — elegibilidade média; laços com Portugal são determinantes' },
+      { key: 'avo',     label: 'Meu avô ou minha avó',                                 score: 30, aiNote: 'descendência de 2.º grau — art. 1.º, n.º 1, d): exige laços de efetiva ligação à comunidade portuguesa e conhecimento da língua e da cultura' },
+      { key: 'bisavo',  label: 'Meu bisavô ou minha bisavó',                           score: 20, aiNote: 'descendência de 3.º grau — art. 6.º, n.º 8: exige residência legal em Portugal há pelo menos 5 anos; a concessão é decisão do Governo' },
       { key: 'trisavo', label: 'Trisavô, trisavó ou parentes mais distantes',         score: 5,  aiNote: 'descendência muito distante — não elegível para nacionalidade; sugerir pesquisa genealógica para resgate histórico' },
       { key: 'nao_sei', label: 'Não sei ao certo',                                     score: 0,  aiNote: 'incerteza sobre antepassados — explicar como começar uma pesquisa genealógica (registros de família, certidões, arquivos) e quando vale procurar um profissional' },
     ],
@@ -227,6 +227,39 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
   },
   {
+    key: 'a7_residencia_5_anos',
+    themeCode: 'descendencia',
+    themeName: 'Descendência',
+    themeColor: '#8b5cf6',
+    fieldType: 'radio',
+    text: 'Você tem residência legal em Portugal há pelo menos 5 anos?',
+    helpText: 'Conte só o tempo com visto, autorização ou título de residência válido (cidadão da UE: certificado de registo). O tempo de espera do pedido não conta. Períodos com interrupção somam se couberem em 9 anos (língua portuguesa ou UE) ou 12 anos (demais países).',
+    isRequired: true,
+    showIf: { questionKey: 'a1_antepassado', answerKey: 'bisavo' },
+    options: [
+      { key: 'sim', label: 'Sim', score: 90, aiNote: 'cumpre os 5 anos de residência legal do art. 6.º, n.º 8' },
+      { key: 'nao', label: 'Não', score: 0,  aiNote: 'ainda não cumpre os 5 anos de residência legal exigidos para bisnetos' },
+    ],
+  },
+  // DI-094: capacidade de subsistência (art. 6.º, n.º 1, i), exigida também de bisnetos
+  // (o n.º 8 dispensa só a alínea b). Não pontua: muda só o match da via.
+  {
+    key: 'a8_subsistencia',
+    themeCode: 'descendencia',
+    themeName: 'Descendência',
+    themeColor: '#8b5cf6',
+    fieldType: 'radio',
+    text: 'Hoje você tem renda própria em Portugal (trabalho, empresa, aposentadoria ou outra fonte regular)?',
+    helpText: 'A lei exige capacidade de se sustentar. Os valores e as provas aceitas ainda dependem do regulamento.',
+    isRequired: true,
+    showIf: { questionKey: 'a7_residencia_5_anos', answerKey: 'sim' },
+    options: [
+      { key: 'sim',          label: 'Sim',                 score: 0 },
+      { key: 'nao',          label: 'Não',                 score: 0 },
+      { key: 'prefiro_nao',  label: 'Prefiro não dizer',   score: 0 },
+    ],
+  },
+  {
     key: 'a6_filiacao',
     themeCode: 'descendencia',
     themeName: 'Descendência',
@@ -252,8 +285,26 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'caso_tipo', answerContains: 'B' },
     options: [
-      { key: 'mais_3_anos',  label: 'Há mais de 3 anos', score: 60, aiNote: 'altamente elegível para nacionalidade pelo casamento' },
-      { key: 'menos_3_anos', label: 'Há menos de 3 anos', score: 15, aiNote: 'ainda não elegível pelo casamento — precisa de mais tempo; explicar que pode tentar novamente ao completar 3 anos, e explorar outras vias entretanto' },
+      // mais_3_anos (antiga) fica inativa no banco; diagnósticos antigos são lidos como 3_a_6_anos.
+      { key: 'menos_3_anos', label: 'Menos de 3 anos',         score: 15 },
+      { key: '3_a_6_anos',   label: 'Mais de 3 e até 6 anos',  score: 35 },
+      { key: 'mais_6_anos',  label: 'Mais de 6 anos',          score: 60 },
+    ],
+  },
+  // DI-092: com filhos portugueses em comum, a oposição por falta de laços não cabe
+  // (art. 9.º, n.º 2). Só importa na faixa de 3 a 6 anos. Não pontua.
+  {
+    key: 'b2_filhos_comuns',
+    themeCode: 'matrimonio',
+    themeName: 'Matrimônio',
+    themeColor: '#f59e0b',
+    fieldType: 'radio',
+    text: 'Vocês têm filho(s) em comum com nacionalidade portuguesa?',
+    isRequired: true,
+    showIf: { questionKey: 'b1_tempo_casamento', answerKey: '3_a_6_anos' },
+    options: [
+      { key: 'sim', label: 'Sim', score: 0 },
+      { key: 'nao', label: 'Não', score: 0 },
     ],
   },
 
@@ -264,7 +315,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     themeName: 'Nascimento',
     themeColor: '#10b981',
     fieldType: 'radio',
-    text: 'Você é maior de idade (mais de 18 anos)?',
+    text: 'Você tem 18 anos ou mais?',
     isRequired: true,
     showIf: { questionKey: 'caso_tipo', answerContains: 'C' },
     options: [
@@ -287,18 +338,18 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     ],
   },
   {
-    key: 'c3_tempo_portugal',
+    key: 'c3_progenitor_residencia',
     themeCode: 'nascimento',
     themeName: 'Nascimento',
     themeColor: '#10b981',
     fieldType: 'radio',
-    text: 'Há quanto tempo você mora em Portugal?',
+    text: 'Quando você nasceu, seu pai ou sua mãe morava legalmente em Portugal havia pelo menos 5 anos, ou tinha nascido em Portugal e morava no país?',
     isRequired: true,
-    showIf: { questionKey: 'c2_mora_portugal', answerKey: 'sim' },
+    showIf: { questionKey: 'caso_tipo', answerContains: 'C' },
     options: [
-      { key: 'menos_2',   label: 'Menos de 2 anos',  score: 30, aiNote: 'chances medianas — precisa esperar pelo menos 5 anos de residência para pedir a nacionalidade por nascimento' },
-      { key: '2_a_4',     label: 'Entre 2 e 4 anos', score: 50, aiNote: 'chances médias-altas — está no caminho certo, mas precisa completar 5 anos de residência' },
-      { key: '5_ou_mais', label: '5 anos ou mais',   score: 75, aiNote: 'altas chances de pedir a nacionalidade por nascimento em Portugal com residência de 5+ anos' },
+      { key: 'sim',     label: 'Sim',     score: 75, aiNote: 'pode se enquadrar no art. 1.º, n.º 1, e) ou f)' },
+      { key: 'nao_sei', label: 'Não sei', score: 40, aiNote: 'precisa confirmar a residência do pai ou da mãe na data do nascimento' },
+      { key: 'nao',     label: 'Não',     score: 15, aiNote: 'nascer em Portugal, sozinho, não basta; avaliar a naturalização por residência' },
     ],
   },
 
@@ -309,12 +360,30 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     themeName: 'Residência',
     themeColor: '#ef4444',
     fieldType: 'radio',
-    text: 'A sua situação de residência em Portugal está regularizada? Já tem Autorização de Residência?',
+    text: 'A sua situação de residência em Portugal está regularizada?',
+    helpText: 'Vale autorização ou título de residência válido. Cidadão da União Europeia: certificado de registo.',
     isRequired: true,
     showIf: { questionKey: 'caso_tipo', answerContains: 'D' },
     options: [
-      { key: 'sim', label: 'Sim, tenho Autorização de Residência',  score: 15 },
+      { key: 'sim', label: 'Sim, tenho autorização de residência ou certificado de registo', score: 15 },
       { key: 'nao', label: 'Não, estou sem situação regularizada',  score: 0  },
+    ],
+  },
+  // DI-096: a nacionalidade vem antes do tempo, porque o prazo depende dela
+  // (7 anos para língua portuguesa e UE, 10 para os demais, 4 para apátridas).
+  {
+    key: 'd2b_nacionalidade',
+    themeCode: 'residencia',
+    themeName: 'Residência',
+    themeColor: '#ef4444',
+    fieldType: 'radio',
+    text: 'Qual é a sua nacionalidade?',
+    isRequired: true,
+    showIf: { questionKey: 'd1_situacao_legal', answerKey: 'sim' },
+    options: [
+      { key: 'cplp_ue',  label: 'De país de língua oficial portuguesa (como o Brasil) ou da União Europeia', score: 25 },
+      { key: 'outra',    label: 'De outro país',                                                             score: 0 },
+      { key: 'apatrida', label: 'Não tenho nenhuma nacionalidade (apátrida)',                                score: 25 },
     ],
   },
   {
@@ -323,14 +392,39 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     themeName: 'Residência',
     themeColor: '#ef4444',
     fieldType: 'radio',
-    text: 'Há quanto tempo está em Portugal com Autorização de Residência?',
+    text: 'Há quanto tempo você reside legalmente em Portugal?',
+    helpText: 'Some só os períodos com visto, autorização ou título de residência válido (cidadão da UE: certificado de registo). O tempo de espera do pedido não conta mais. Períodos com interrupção podem ser somados se couberem em 9 anos (língua portuguesa ou UE) ou 12 anos (demais países); para apátridas, em 6 anos.',
     isRequired: true,
     showIf: { questionKey: 'd1_situacao_legal', answerKey: 'sim' },
     options: [
-      { key: 'menos_5', label: 'Menos de 5 anos', score: 25, aiNote: 'em curso — precisa completar 5 anos de residência legal para pedir a naturalização' },
-      { key: 'mais_5',  label: '5 anos ou mais',  score: 60, aiNote: 'elegível para entrar com pedido de naturalização por residência' },
+      // menos_5 e mais_5 (quiz anterior a 2026) ficam inativas no banco; menos_5 é lida como menos_4.
+      { key: 'menos_4',    label: 'Menos de 4 anos',  score: 0 },
+      { key: '4_a_6',      label: 'Entre 4 e 6 anos', score: 10 },
+      { key: '7_a_9',      label: 'Entre 7 e 9 anos', score: 40 },
+      { key: '10_ou_mais', label: '10 anos ou mais',  score: 60 },
     ],
   },
+  // DI-094: capacidade de subsistência (art. 6.º, n.º 1, i). Não pontua: muda só o
+  // match da via de residência.
+  {
+    key: 'd9_subsistencia',
+    themeCode: 'residencia',
+    themeName: 'Residência',
+    themeColor: '#ef4444',
+    fieldType: 'radio',
+    text: 'Hoje você tem renda própria em Portugal (trabalho, empresa, aposentadoria ou outra fonte regular)?',
+    helpText: 'A lei exige capacidade de se sustentar. Os valores e as provas aceitas ainda dependem do regulamento.',
+    isRequired: true,
+    showIf: { questionKey: 'd1_situacao_legal', answerKey: 'sim' },
+    options: [
+      { key: 'sim',          label: 'Sim',                 score: 0 },
+      { key: 'nao',          label: 'Não',                 score: 0 },
+      { key: 'prefiro_nao',  label: 'Prefiro não dizer',   score: 0 },
+    ],
+  },
+  // d3, d4, d6, d7 e d8 têm score 0: prontidão para contratar advogado e filhos em
+  // Portugal não são critério da via de residência e não podem inflar a categoria.
+  // As perguntas continuam porque qualificam o contato com a advogada.
   {
     key: 'd3_disposto_advogado',
     themeCode: 'residencia',
@@ -341,7 +435,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'd1_situacao_legal', answerKey: 'nao' },
     options: [
-      { key: 'sim', label: 'Sim, estou preparado(a)',             score: 10, aiNote: 'pronto para contratar advogado — explicar como escolher um profissional e o que levar a uma primeira consulta' },
+      { key: 'sim', label: 'Sim, estou preparado(a)',             score: 0,  aiNote: 'pronto para contratar advogado — explicar como escolher um profissional e o que levar a uma primeira consulta' },
       { key: 'nao', label: 'Não, ainda não estou preparado(a)',   score: 0,  aiNote: 'não preparado financeiramente — sugerir que organize finanças urgentemente; alertar que os prazos da AIMA são longos e a regularização é urgente' },
     ],
   },
@@ -355,7 +449,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'd3_disposto_advogado', answerKey: 'sim' },
     options: [
-      { key: 'sim', label: 'Sim, já me consultei', score: 5 },
+      { key: 'sim', label: 'Sim, já me consultei', score: 0 },
       { key: 'nao', label: 'Não, ainda não',        score: 0 },
     ],
   },
@@ -385,7 +479,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'd5_motivo_nao_contratou', answerContains: 'era_caro' },
     options: [
-      { key: 'sim', label: 'Sim, agora consigo',   score: 10, aiNote: 'agora preparado — recomendar fortemente que regularize o quanto antes' },
+      { key: 'sim', label: 'Sim, agora consigo',   score: 0,  aiNote: 'agora preparado — recomendar fortemente que regularize o quanto antes' },
       { key: 'nao', label: 'Ainda não consigo',    score: 0,  aiNote: 'ainda sem recursos — reforçar a urgência da regularização e os passos que a pessoa pode adiantar sozinha' },
     ],
   },
@@ -405,7 +499,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       ],
     },
     options: [
-      { key: 'sim', label: 'Sim, quero consultar um advogado', score: 10, aiNote: 'interessado em consulta jurídica — explicar como preparar a consulta (documentos e perguntas a levar)' },
+      { key: 'sim', label: 'Sim, quero consultar um advogado', score: 0,  aiNote: 'interessado em consulta jurídica — explicar como preparar a consulta (documentos e perguntas a levar)' },
       { key: 'nao', label: 'Não, por enquanto não',             score: 0  },
     ],
   },
@@ -419,7 +513,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'caso_tipo', answerContains: 'D' },
     options: [
-      { key: 'sim', label: 'Sim', score: 20, aiNote: 'pai/mãe de cidadão português — reforça significativamente as chances de naturalização' },
+      { key: 'sim', label: 'Sim', score: 0,  aiNote: 'tem filhos com nacionalidade portuguesa — isso não reforça a naturalização por residência; os critérios dessa via seguem os de residência legal' },
       { key: 'nao', label: 'Não', score: 0  },
     ],
   },
@@ -449,8 +543,8 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     isRequired: true,
     showIf: { questionKey: 'f1_mora_portugal', answerKey: 'sim' },
     options: [
-      { key: 'antes_1974',  label: 'Antes de 25 de abril de 1974',  score: 65, aiNote: 'mudou-se antes do 25 de abril — situação especial com boas chances de obter a nacionalidade; análise jurídica necessária' },
-      { key: 'depois_1974', label: 'Depois de 25 de abril de 1974', score: 20, aiNote: 'depois do 25 de abril — elegibilidade depende da nova legislação sobre ex-colônias; aguarda análise jurídica atualizada' },
+      { key: 'antes_1974',  label: 'Antes de 25 de abril de 1974',  score: 30, aiNote: 'a via especial do DL 308-A/75 não consta mais da lei; avaliação individual' },
+      { key: 'depois_1974', label: 'Depois de 25 de abril de 1974', score: 20, aiNote: 'sem via especial na lei atual; avaliar as vias gerais' },
     ],
   },
 ]
@@ -558,11 +652,24 @@ export function pruneAnswers(
   return pruned
 }
 
+/** Caso E (perda da nacionalidade): bônus somado a total e max (espelho do servidor). */
+export const CASE_E_BONUS = { total: 35, max: 70 } as const
+
+/**
+ * Caso F (ex-colônias): peso só no denominador. A via especial do DL 308-A/75 não
+ * consta mais da lei (DI-095), então a resposta não pode virar compatibilidade alta.
+ */
+export const CASE_F_WEIGHT = { total: 0, max: 35 } as const
+
 // Só as perguntas visíveis são pontuadas (respostas de ramos ocultos não contam).
 export function computeScore(
   answers: Record<string, string>,
   questions: QuizQuestion[] = QUIZ_QUESTIONS,
 ): ScoreResult {
+  // Resposta antiga: vale a opção gravada, se ela ainda existir nas perguntas (banco
+  // antes da migration); senão, a opção nova equivalente (normalizeLegacyAnswers).
+  const raw = answers
+  answers = normalizeLegacyAnswers(answers)
   const visible = getVisibleQuestions(answers, questions)
 
   let total = 0
@@ -574,18 +681,21 @@ export function computeScore(
     const maxOption = Math.max(...q.options.map((o) => o.score))
     max += maxOption
 
-    const answer = answers[q.key]
-    if (answer) {
-      const opt = q.options.find((o) => o.key === answer)
-      if (opt) total += opt.score
-    }
+    const opt =
+      q.options.find((o) => o.key === raw[q.key]) ?? q.options.find((o) => o.key === answers[q.key])
+    if (opt) total += opt.score
   }
 
-  // Caso E (perda de nacionalidade): bônus de base — ex-nacionais têm alta probabilidade de reaver
+  // Caso E (perda de nacionalidade): bônus de base no meio da escala (DI-101). A lei de
+  // 2026 restringiu a via, que depende de como a nacionalidade foi perdida.
   const casos = (answers.caso_tipo || '').split(',').filter(Boolean)
   if (casos.includes('E')) {
-    total += 55
-    max += 70
+    total += CASE_E_BONUS.total
+    max += CASE_E_BONUS.max
+  }
+  if (casos.includes('F')) {
+    total += CASE_F_WEIGHT.total
+    max += CASE_F_WEIGHT.max
   }
 
   const percentage = max > 0 ? Math.round((total / max) * 100) : 0
@@ -610,7 +720,28 @@ export interface VisaSuggestion {
 // /results); `code`, `name` e `match` têm paridade com _shared/pathways.ts.
 // Recebe as respostas como estão; quem envia deve aplicar pruneAnswers antes
 // (DI-042), para que respostas de ramos ocultos não influenciem o resultado.
-export function suggestVisas(answers: Record<string, string>): VisaSuggestion[] {
+//
+// Regras da Lei n.º 37/81, republicada pela Lei Orgânica n.º 1/2026 (em vigor
+// desde 19/05/2026), conforme os cards DI-090 a DI-102 (docs/backlog/CARDS.md):
+// netos, art. 1.º, n.os 1, d), e 3; bisnetos, art. 6.º, n.º 8; casamento, arts. 3.º
+// e 9.º; nascidos em Portugal, art. 1.º, n.º 1, e) e f), e art. 6.º, n.º 2;
+// residência, art. 6.º, n.os 1 e 3, e art. 15.º; perda, arts. 4.º e 6.º, n.º 6.
+// Resposta ausente (diagnóstico anterior a uma pergunta nova) não rebaixa o match
+// sozinha; os casos sem base legal confirmada (E, F) e as respostas antigas sem
+// faixa equivalente saem "possible" de propósito.
+
+/** Respostas antigas que deixaram de existir, lidas como a opção nova equivalente. */
+export function normalizeLegacyAnswers(answers: Record<string, string>): Record<string, string> {
+  const out = { ...answers }
+  if (out.b1_tempo_casamento === 'mais_3_anos') out.b1_tempo_casamento = '3_a_6_anos'
+  // menos_5 é do quiz anterior a 2026 (inativa no banco). mais_5 fica como está:
+  // "5 anos ou mais" pode ser 5 ou 12 anos, e a via sai "possible".
+  if (out.d2_tempo_autorizacao === 'menos_5') out.d2_tempo_autorizacao = 'menos_4'
+  return out
+}
+
+export function suggestVisas(rawAnswers: Record<string, string>): VisaSuggestion[] {
+  const answers = normalizeLegacyAnswers(rawAnswers)
   const suggestions: VisaSuggestion[] = []
   const casos = (answers.caso_tipo || '').split(',').filter(Boolean)
 
@@ -631,14 +762,30 @@ export function suggestVisas(answers: Record<string, string>): VisaSuggestion[] 
           ? 'Com documentação do antepassado português e descendência direta, você reúne as condições principais para o pedido.'
           : 'A descendência de 1.º grau qualifica, mas será preciso reunir os documentos do antepassado português.',
       })
-    } else if (antepassado === 'avo' || antepassado === 'bisavo') {
+    } else if (antepassado === 'avo') {
       suggestions.push({
         code: 'nacionalidade_descendencia_2',
-        name: `Nacionalidade por Descendência (${antepassado === 'avo' ? '2.º' : '3.º'} grau)`,
+        name: 'Nacionalidade por Descendência (2.º grau)',
         match: hasDoc && hasLacos ? 'strong' : hasDoc || hasLacos ? 'possible' : 'weak',
-        reason: hasDoc
-          ? 'Com os documentos do antepassado existe um caminho possível, mas os laços com Portugal também contam e pedem uma análise cuidadosa.'
-          : 'Será preciso conseguir os documentos do seu antepassado em Portugal. A análise completa indica quais documentos reunir e quando vale procurar um profissional.',
+        reason: 'Netos precisam de laços com Portugal, teste de cultura e história, declaração solene e documentos do antepassado. Para o brasileiro, presume-se o conhecimento da língua.',
+      })
+    } else if (antepassado === 'bisavo') {
+      const residencia = answers.a7_residencia_5_anos
+      const subsistencia = answers.a8_subsistencia
+      const semRenda = subsistencia === 'nao' || subsistencia === 'prefiro_nao'
+      suggestions.push({
+        code: 'nacionalidade_descendencia_2',
+        name: 'Nacionalidade por Descendência (3.º grau)',
+        match: residencia === 'nao'
+          ? 'weak'
+          : residencia === 'sim' && hasDoc && !semRenda ? 'strong' : 'possible',
+        reason: residencia === 'sim'
+          ? semRenda
+            ? 'Você tem os 5 anos de residência legal exigidos para bisnetos, mas a lei também pede capacidade de subsistência, teste de conhecimentos e declaração solene.'
+            : 'Você tem os 5 anos de residência legal exigidos para bisnetos. A lei também pede subsistência, teste e declaração solene, e a concessão é decisão do Governo.'
+          : residencia === 'nao'
+          ? 'Para bisnetos, a lei exige pelo menos 5 anos de residência legal em Portugal. Esse requisito ainda falta no seu caso.'
+          : 'Para bisnetos, a lei exige pelo menos 5 anos de residência legal em Portugal. Confirme se você já tem esse tempo.',
       })
     } else if (antepassado === 'nao_sei') {
       suggestions.push({
@@ -650,70 +797,88 @@ export function suggestVisas(answers: Record<string, string>): VisaSuggestion[] 
     }
   }
 
-  // Caso B — Matrimônio
+  // Caso B — Matrimônio (arts. 3.º e 9.º, n.º 2)
   if (casos.includes('B')) {
     const tempo = answers.b1_tempo_casamento
+    const filhos = answers.b2_filhos_comuns === 'sim'
+    const semOposicaoPorLacos = tempo === 'mais_6_anos' || (tempo === '3_a_6_anos' && filhos)
     suggestions.push({
       code: 'nacionalidade_casamento',
       name: 'Naturalização pelo Casamento',
-      match: tempo === 'mais_3_anos' ? 'strong' : 'weak',
-      reason: tempo === 'mais_3_anos'
-        ? 'Com mais de 3 anos de casamento ou união estável documentada com cidadão(ã) português(a), você cumpre o prazo exigido para o pedido.'
-        : 'Você ainda não completou os 3 anos de casamento ou união estável. Vale reavaliar quando completar esse prazo.',
+      match: semOposicaoPorLacos ? 'strong' : tempo === '3_a_6_anos' ? 'possible' : 'weak',
+      reason: semOposicaoPorLacos
+        ? 'Com mais de 6 anos de união, ou com filhos portugueses em comum, você cumpre o prazo e a lei afasta a oposição por falta de laços. Na união estável, é preciso o reconhecimento por um tribunal.'
+        : tempo === '3_a_6_anos'
+        ? 'Você cumpre os 3 anos, mas, até 6 anos e sem filhos portugueses em comum, pode haver oposição por falta de laços: língua, cultura, declaração solene e subsistência.'
+        : 'Você ainda não completou os 3 anos de casamento ou união estável. Vale reavaliar quando completar esse prazo. Na união estável, a lei também exige o reconhecimento por um tribunal.',
     })
   }
 
   // Caso C — Nascimento
   if (casos.includes('C')) {
-    const tempo = answers.c3_tempo_portugal
+    const progenitor = answers.c3_progenitor_residencia
+    const menor = answers.c1_maior_idade === 'nao'
     suggestions.push({
       code: 'nacionalidade_nascimento',
-      name: 'Naturalização por Nascimento em Portugal',
-      match: tempo === '5_ou_mais' ? 'strong' : tempo === '2_a_4' ? 'possible' : 'weak',
-      reason: tempo === '5_ou_mais'
-        ? 'Você nasceu em Portugal e mora no país há 5 anos ou mais: essas são as condições principais para o pedido.'
-        : 'Ainda falta completar o tempo de residência exigido (5 anos). Continue morando legalmente em Portugal.',
+      name: 'Nacionalidade por Nascimento em Portugal',
+      match: progenitor === 'sim' ? 'strong' : progenitor === 'nao' && !menor ? 'weak' : 'possible',
+      reason: progenitor === 'sim'
+        ? 'Quem nasceu em Portugal pode pedir a nacionalidade se, na data do nascimento, o pai ou a mãe residia legalmente no país há pelo menos 5 anos, ou nasceu e morava em Portugal. Pelo que você informou, essa condição parece cumprida.'
+        : menor
+        ? 'Menores nascidos em Portugal podem pedir se um dos pais tem hoje 5 anos de residência legal e o menor frequenta a escola. A partir dos 16 anos, também há declaração solene. O pedido é gratuito.'
+        : progenitor === 'nao'
+        ? 'Nascer em Portugal, sozinho, não basta: a lei olha a residência legal do seu pai ou da sua mãe na data do nascimento. Se você mora em Portugal, veja também a via de residência.'
+        : 'A regra depende da residência legal do seu pai ou da sua mãe em Portugal na data do seu nascimento. Vale confirmar isso com documentos da família.',
     })
   }
 
-  // Caso D — Residência
+  // Caso D — Residência (art. 6.º, n.os 1 e 3)
   if (casos.includes('D')) {
     const legal = answers.d1_situacao_legal
     const tempo = answers.d2_tempo_autorizacao
+    const nacionalidade = answers.d2b_nacionalidade
+    const apatrida = nacionalidade === 'apatrida'
+    const cumprePrazo =
+      legal === 'sim' &&
+      (tempo === '10_ou_mais' ||
+        (tempo === '7_a_9' && (nacionalidade === 'cplp_ue' || apatrida)) ||
+        (tempo === '4_a_6' && apatrida))
+    // Apátridas não precisam da alínea i) (art. 6.º, n.º 3).
+    const subsistencia = answers.d9_subsistencia
+    const semRenda = !apatrida && (subsistencia === 'nao' || subsistencia === 'prefiro_nao')
     suggestions.push({
       code: 'naturalizacao_residencia',
       name: 'Naturalização por Residência',
-      match: legal === 'sim' && tempo === 'mais_5' ? 'strong' : legal === 'sim' ? 'possible' : 'weak',
-      reason:
-        legal === 'sim' && tempo === 'mais_5'
-          ? 'Com Autorização de Residência há 5 anos ou mais, você cumpre o tempo exigido para pedir a naturalização.'
-          : legal === 'sim'
-          ? 'Você está a caminho da naturalização: falta completar 5 anos de residência legal.'
-          : 'Primeiro passo: regularizar sua situação na AIMA. A análise completa indica quando vale procurar um profissional.',
+      match: cumprePrazo && !semRenda ? 'strong' : legal === 'sim' ? 'possible' : 'weak',
+      reason: cumprePrazo
+        ? semRenda
+          ? 'Você tem o tempo de residência legal exigido, mas a lei também pede capacidade de subsistência, teste de conhecimentos e declaração solene.'
+          : apatrida
+          ? 'Apátridas podem pedir com 4 anos de residência legal, e você já tem esse tempo. A lei também pede teste de conhecimentos e declaração solene. O pedido é gratuito.'
+          : 'Você tem o tempo de residência legal exigido (7 anos para língua portuguesa ou UE, 10 para os demais). A lei também pede subsistência, teste de conhecimentos e declaração solene.'
+        : legal === 'sim'
+        ? 'Você está a caminho da naturalização: a lei exige 7 anos de residência legal para quem é de país de língua portuguesa ou da UE, 10 anos para os demais e 4 para apátridas.'
+        : 'Primeiro passo: regularizar sua situação na AIMA. A análise completa indica quando vale procurar um profissional.',
     })
   }
 
-  // Caso E — Perda de nacionalidade
+  // Caso E — Perda de nacionalidade (arts. 4.º e 6.º, n.º 6; DI-101)
   if (casos.includes('E')) {
     suggestions.push({
       code: 'reaquisicao_nacionalidade',
       name: 'Reaquisição de Nacionalidade Portuguesa',
-      match: 'strong',
-      reason: 'Quem já foi português(a) tem boas chances de reaver a nacionalidade, mas as regras dependem de como ela foi perdida. A análise completa indica quando vale procurar um profissional.',
+      match: 'possible',
+      reason: 'Depende de como você perdeu a nacionalidade. Quem a perdeu antes de 1981 por casamento ou por adquirir outra nacionalidade pode readquiri-la por declaração; nos demais casos, a via é mais restrita.',
     })
   }
 
-  // Caso F — ex-colônias
+  // Caso F — ex-colônias (DI-095: a via do DL 308-A/75 não consta mais da lei)
   if (casos.includes('F')) {
-    const quando = answers.f2_quando_mudou
     suggestions.push({
       code: 'nacionalidade_ex_colonias',
       name: 'Nacionalidade — Ex-colônias',
-      match: quando === 'antes_1974' ? 'strong' : 'possible',
-      reason:
-        quando === 'antes_1974'
-          ? 'Ter se mudado para Portugal antes de 25 de abril de 1974 pode dar direitos especiais à nacionalidade portuguesa.'
-          : 'A legislação sobre as ex-colônias pode abrir caminhos para você, mas o caso pede uma análise atualizada.',
+      match: 'possible',
+      reason: 'A via especial ligada à descolonização não consta mais da lei atual. Seu caso depende da data e das condições em que sua família ficou em Portugal e pede avaliação individual.',
     })
   }
 
