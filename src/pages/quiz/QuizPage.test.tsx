@@ -170,7 +170,7 @@ describe('QuizPage — auto-avanço e foco (DI-039)', () => {
     fireEvent.click(screen.getByTestId('quiz-next'))
     await advance(0)
     expect(title()).toHaveTextContent('Há quanto tempo')
-    fireEvent.click(screen.getByTestId('quiz-option-mais_3_anos'))
+    fireEvent.click(screen.getByTestId('quiz-option-mais_6_anos'))
     await advance(800)
     expect(screen.getByTestId('quiz-next')).toHaveTextContent('Ver meu resultado')
     expect(screen.queryByTestId('quiz-question')).not.toBeNull()

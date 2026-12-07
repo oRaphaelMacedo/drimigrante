@@ -5,6 +5,7 @@ import {
   computeScore,
   getVisibleQuestions,
   isExclusiveOption,
+  pruneAnswers,
   suggestVisas,
   toggleMultiAnswer,
   type QuizQuestion,
@@ -108,10 +109,10 @@ describe('computeScore — multiselect e bônus do caso E', () => {
     expect(result).toMatchObject({ total: 10, max: 10, percentage: 100 })
   })
 
-  it('caso E sozinho soma o bônus de base (55 de 70 → 79%, alta)', () => {
+  it('caso E sozinho soma o bônus de base no meio da escala (35 de 70 → 50%, média; DI-101)', () => {
     const result = computeScore({ ...NAC, caso_tipo: 'E' })
 
-    expect(result).toMatchObject({ total: 55, max: 70, percentage: 79, category: 'alta' })
+    expect(result).toMatchObject({ total: 35, max: 70, percentage: 50, category: 'media' })
   })
 
   it('o bônus do caso E se soma às respostas de outros casos', () => {
@@ -119,11 +120,11 @@ describe('computeScore — multiselect e bônus do caso E', () => {
     const withE = computeScore({ ...NAC, caso_tipo: 'B,E', b1_tempo_casamento: 'menos_3_anos' })
 
     expect(withoutE).toMatchObject({ total: 15, max: 60, percentage: 25, category: 'baixa' })
-    expect(withE).toMatchObject({ total: 70, max: 130, percentage: 54, category: 'media' })
+    expect(withE).toMatchObject({ total: 50, max: 130, percentage: 38, category: 'media' })
   })
 
   it('sem o caso E não há bônus', () => {
-    const result = computeScore({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' })
+    const result = computeScore({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' })
 
     expect(result).toMatchObject({ total: 60, max: 60, percentage: 100, category: 'alta' })
   })
@@ -145,32 +146,22 @@ describe('computeScore — perfis do quiz', () => {
     expect(result).toMatchObject({ total: 60, max: 75, percentage: 80, category: 'alta' })
   })
 
-  it('caso C (nascido em Portugal, mora há menos de 2 anos) → 44%, média', () => {
-    const result = computeScore({
-      ...NAC,
-      caso_tipo: 'C',
-      c1_maior_idade: 'sim',
-      c2_mora_portugal: 'sim',
-      c3_tempo_portugal: 'menos_2',
-    })
-
-    expect(result).toMatchObject({ total: 35, max: 80, percentage: 44, category: 'media' })
-  })
-
-  it('caso D (AR há 5 anos ou mais) → 75 de 105, alta', () => {
+  it('caso D (língua portuguesa, residência legal há 10 anos ou mais) → 100 de 100, alta', () => {
     const result = computeScore({
       ...NAC,
       caso_tipo: 'D',
       d1_situacao_legal: 'sim',
-      d2_tempo_autorizacao: 'mais_5',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: '10_ou_mais',
+      d9_subsistencia: 'sim',
       d7_consultar_agora: 'nao',
       d8_filhos_portugal: 'nao',
     })
 
-    expect(result).toMatchObject({ total: 75, max: 105, percentage: 71, category: 'alta' })
+    expect(result).toMatchObject({ total: 100, max: 100, percentage: 100, category: 'alta' })
   })
 
-  it('caso F (mudou antes de 1974) → 100%, alta', () => {
+  it('caso F (mudou antes de 1974) → 50%, média: a via especial saiu da lei (DI-095)', () => {
     const result = computeScore({
       ...NAC,
       caso_tipo: 'F',
@@ -178,7 +169,7 @@ describe('computeScore — perfis do quiz', () => {
       f2_quando_mudou: 'antes_1974',
     })
 
-    expect(result).toMatchObject({ total: 70, max: 70, percentage: 100, category: 'alta' })
+    expect(result).toMatchObject({ total: 35, max: 70, percentage: 50, category: 'media' })
   })
 })
 
@@ -254,7 +245,7 @@ describe('suggestVisas — por caso', () => {
     ])
   })
 
-  it('caso A, 2.º/3.º grau: forte com documento e laços, possível com um deles, fraca sem nenhum', () => {
+  it('caso A, 2.º grau: forte com documento e laços, possível com um deles, fraca sem nenhum', () => {
     const base = { ...NAC, caso_tipo: 'A', a1_antepassado: 'avo' }
 
     expect(summary(suggestVisas({ ...base, a2_documento: 'sim', a4_lacos: 'sim' }))).toEqual([
@@ -263,7 +254,7 @@ describe('suggestVisas — por caso', () => {
     expect(summary(suggestVisas({ ...base, a2_documento: 'nao', a4_lacos: 'sim' }))).toEqual([
       ['nacionalidade_descendencia_2', 'possible'],
     ])
-    expect(summary(suggestVisas({ ...base, a1_antepassado: 'bisavo', a2_documento: 'nao', a4_lacos: 'nao' }))).toEqual([
+    expect(summary(suggestVisas({ ...base, a2_documento: 'nao', a4_lacos: 'nao' }))).toEqual([
       ['nacionalidade_descendencia_2', 'weak'],
     ])
   })
@@ -274,53 +265,32 @@ describe('suggestVisas — por caso', () => {
     ])
   })
 
-  it('caso B: forte com mais de 3 anos de casamento, fraca com menos', () => {
-    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }))).toEqual([
+  it('caso B: forte com mais de 6 anos, possível de 3 a 6 sem filhos, fraca com menos de 3', () => {
+    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }))).toEqual([
       ['nacionalidade_casamento', 'strong'],
+    ])
+    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: '3_a_6_anos', b2_filhos_comuns: 'sim' }))).toEqual([
+      ['nacionalidade_casamento', 'strong'],
+    ])
+    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: '3_a_6_anos', b2_filhos_comuns: 'nao' }))).toEqual([
+      ['nacionalidade_casamento', 'possible'],
     ])
     expect(summary(suggestVisas({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'menos_3_anos' }))).toEqual([
       ['nacionalidade_casamento', 'weak'],
     ])
   })
 
-  it('caso C: forte com 5+ anos, possível com 2 a 4, fraca com menos de 2', () => {
-    const base = { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim' }
-
-    expect(summary(suggestVisas({ ...base, c3_tempo_portugal: '5_ou_mais' }))).toEqual([
-      ['nacionalidade_nascimento', 'strong'],
-    ])
-    expect(summary(suggestVisas({ ...base, c3_tempo_portugal: '2_a_4' }))).toEqual([
-      ['nacionalidade_nascimento', 'possible'],
-    ])
-    expect(summary(suggestVisas({ ...base, c3_tempo_portugal: 'menos_2' }))).toEqual([
-      ['nacionalidade_nascimento', 'weak'],
-    ])
+  it('caso E sugere a reaquisição da nacionalidade (possível: depende de como foi perdida; DI-101)', () => {
+    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'E' }))).toEqual([['reaquisicao_nacionalidade', 'possible']])
   })
 
-  it('caso D: forte com AR há 5+ anos, possível com AR recente, fraca sem AR', () => {
-    const base = { ...NAC, caso_tipo: 'D' }
-
-    expect(summary(suggestVisas({ ...base, d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'mais_5' }))).toEqual([
-      ['naturalizacao_residencia', 'strong'],
-    ])
-    expect(summary(suggestVisas({ ...base, d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'menos_5' }))).toEqual([
-      ['naturalizacao_residencia', 'possible'],
-    ])
-    expect(summary(suggestVisas({ ...base, d1_situacao_legal: 'nao' }))).toEqual([
-      ['naturalizacao_residencia', 'weak'],
-    ])
-  })
-
-  it('caso E sugere a reaquisição da nacionalidade (forte)', () => {
-    expect(summary(suggestVisas({ ...NAC, caso_tipo: 'E' }))).toEqual([['reaquisicao_nacionalidade', 'strong']])
-  })
-
-  it('caso F: forte antes de 25/04/1974, possível depois', () => {
+  it('caso F: possível antes e depois de 25/04/1974 (DI-095)', () => {
     const base = { ...NAC, caso_tipo: 'F', f1_mora_portugal: 'sim' }
 
     expect(summary(suggestVisas({ ...base, f2_quando_mudou: 'antes_1974' }))).toEqual([
-      ['nacionalidade_ex_colonias', 'strong'],
+      ['nacionalidade_ex_colonias', 'possible'],
     ])
+    expect(suggestVisas({ ...base, f2_quando_mudou: 'antes_1974' })[0].reason).not.toMatch(/direitos especiais/)
     expect(summary(suggestVisas({ ...base, f2_quando_mudou: 'depois_1974' }))).toEqual([
       ['nacionalidade_ex_colonias', 'possible'],
     ])
@@ -332,7 +302,7 @@ describe('suggestVisas — por caso', () => {
       caso_tipo: 'E,B,A',
       a1_antepassado: 'pai_mae',
       a2_documento: 'sim',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
     })
 
     expect(result.map((s) => s.code)).toEqual([
@@ -342,7 +312,7 @@ describe('suggestVisas — por caso', () => {
     ])
   })
 
-  it('nacionalidade sem nenhum caso marcado cai na análise personalizada (fraca)', () => {
+  it('nacionalidade sem nenhum caso marcado cai na avaliação individual (fraca)', () => {
     expect(summary(suggestVisas({ ...NAC }))).toEqual([['analise_personalizada', 'weak']])
   })
 
@@ -352,7 +322,7 @@ describe('suggestVisas — por caso', () => {
       caso_tipo: 'A,B,C,D,E,F',
       a1_antepassado: 'avo',
       b1_tempo_casamento: 'mais_3_anos',
-      c3_tempo_portugal: '2_a_4',
+      c3_progenitor_residencia: 'nao_sei',
       d1_situacao_legal: 'sim',
       f2_quando_mudou: 'depois_1974',
     })
@@ -362,6 +332,415 @@ describe('suggestVisas — por caso', () => {
       expect(s.name.trim()).not.toBe('')
       expect(s.reason.trim()).not.toBe('')
     }
+  })
+})
+
+// ─── Lei n.º 37/81, republicada pela Lei Orgânica n.º 1/2026 ────────────────
+
+const scoreOf = (answers: Answers) => {
+  const { total, max, percentage, category } = computeScore(answers)
+  return { total, max, percentage, category }
+}
+
+const onlyPathway = (answers: Answers) => {
+  const suggestions = suggestVisas(answers)
+  expect(suggestions).toHaveLength(1)
+  return suggestions[0]
+}
+
+describe('caso_tipo — descendência', () => {
+  const option = (key: string) => QUIZ_QUESTIONS.find((q) => q.key === 'caso_tipo')!.options!.find((o) => o.key === key)!
+
+  it('a opção A não promete via própria ao trineto', () => {
+    expect(option('A').label).toBe('Sou descendente de português(a) nato(a) (filho, neto, bisneto ou mais distante)')
+    expect(option('A').label).not.toMatch(/trineto/i)
+  })
+
+  it('a opção de trisavô continua existindo, com a mesma pontuação', () => {
+    const a1 = QUIZ_QUESTIONS.find((q) => q.key === 'a1_antepassado')!
+    expect(a1.options!.map((o) => [o.key, o.score])).toEqual([
+      ['pai_mae', 40],
+      ['avo', 30],
+      ['bisavo', 20],
+      ['trisavo', 5],
+      ['nao_sei', 0],
+    ])
+  })
+})
+
+describe('caso A — netos e bisnetos', () => {
+  const neto = { ...NAC, caso_tipo: 'A', a1_antepassado: 'avo', a6_filiacao: 'natural' }
+  const bisneto = { ...NAC, caso_tipo: 'A', a1_antepassado: 'bisavo', a6_filiacao: 'natural' }
+
+  it('neto: a justificativa cita os laços, o teste, a declaração solene e os documentos (DI-093)', () => {
+    const pathway = onlyPathway({ ...neto, a2_documento: 'sim', a4_lacos: 'sim' })
+
+    expect(pathway).toMatchObject({
+      code: 'nacionalidade_descendencia_2',
+      name: 'Nacionalidade por Descendência (2.º grau)',
+      match: 'strong',
+    })
+    expect(pathway.reason).toMatch(/laços com Portugal/)
+    expect(pathway.reason).toMatch(/teste de cultura e história/)
+    expect(pathway.reason).toMatch(/declaração solene/)
+    expect(pathway.reason).toMatch(/documentos do antepassado/)
+    expect(pathway.reason).toMatch(/presume-se o conhecimento da língua/)
+  })
+
+  it('a pergunta dos 5 anos só aparece para bisnetos, antes da filiação', () => {
+    expect(visibleKeys(neto)).not.toContain('a7_residencia_5_anos')
+    expect(visibleKeys({ ...NAC, caso_tipo: 'A', a1_antepassado: 'trisavo' })).not.toContain('a7_residencia_5_anos')
+
+    const keys = visibleKeys(bisneto)
+    expect(keys).toContain('a7_residencia_5_anos')
+    expect(keys.indexOf('a7_residencia_5_anos')).toBeLessThan(keys.indexOf('a6_filiacao'))
+  })
+
+  it('bisneto com os 5 anos, documento e renda própria: forte e categoria alta', () => {
+    const answers = { ...bisneto, a2_documento: 'sim', a4_lacos: 'nao', a7_residencia_5_anos: 'sim', a8_subsistencia: 'sim' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway).toMatchObject({
+      code: 'nacionalidade_descendencia_2',
+      name: 'Nacionalidade por Descendência (3.º grau)',
+      match: 'strong',
+      reason:
+        'Você tem os 5 anos de residência legal exigidos para bisnetos. A lei também pede subsistência, teste e declaração solene, e a concessão é decisão do Governo.',
+    })
+    expect(scoreOf(answers)).toEqual({ total: 130, max: 165, percentage: 79, category: 'alta' })
+  })
+
+  it('bisneto com os 5 anos e documento, sem renda própria: possível (DI-094)', () => {
+    for (const renda of ['nao', 'prefiro_nao']) {
+      const pathway = onlyPathway({ ...bisneto, a2_documento: 'sim', a4_lacos: 'nao', a7_residencia_5_anos: 'sim', a8_subsistencia: renda })
+      expect(pathway.match).toBe('possible')
+      expect(pathway.reason).toMatch(/capacidade de subsistência/)
+    }
+  })
+
+  it('a pergunta da renda só aparece para o bisneto com os 5 anos (netos não precisam dela)', () => {
+    expect(visibleKeys({ ...bisneto, a7_residencia_5_anos: 'sim' })).toContain('a8_subsistencia')
+    expect(visibleKeys({ ...bisneto, a7_residencia_5_anos: 'nao' })).not.toContain('a8_subsistencia')
+    expect(visibleKeys(neto)).not.toContain('a8_subsistencia')
+  })
+
+  it('bisneto com os 5 anos e sem documento: possível', () => {
+    const answers = { ...bisneto, a2_documento: 'nao', a3_interesse_docs: 'nao', a4_lacos: 'nao', a7_residencia_5_anos: 'sim' }
+
+    expect(onlyPathway(answers).match).toBe('possible')
+    expect(scoreOf(answers)).toEqual({ total: 110, max: 173, percentage: 64, category: 'alta' })
+  })
+
+  it('bisneto sem os 5 anos: fraca e categoria baixa, mesmo com documento e laços', () => {
+    const answers = { ...bisneto, a2_documento: 'sim', a4_lacos: 'sim', a7_residencia_5_anos: 'nao' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway.match).toBe('weak')
+    expect(pathway.reason).toBe(
+      'Para bisnetos, a lei exige pelo menos 5 anos de residência legal em Portugal. Esse requisito ainda falta no seu caso.',
+    )
+    expect(scoreOf(answers)).toEqual({ total: 55, max: 165, percentage: 33, category: 'baixa' })
+  })
+})
+
+describe('caso B — casamento e união estável (arts. 3.º e 9.º; DI-092)', () => {
+  it('com mais de 6 anos e com menos de 3, a justificativa lembra do reconhecimento judicial da união estável', () => {
+    expect(onlyPathway({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }).reason).toMatch(/reconhecimento por um tribunal/)
+    expect(onlyPathway({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'menos_3_anos' }).reason).toMatch(/reconhecimento por um tribunal/)
+  })
+
+  it('de 3 a 6 anos sem filhos portugueses: avisa da oposição por falta de laços', () => {
+    const { reason } = onlyPathway({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: '3_a_6_anos', b2_filhos_comuns: 'nao' })
+    expect(reason).toMatch(/oposição por falta de laços/)
+    expect(reason).toMatch(/subsistência/)
+  })
+
+  it('a pergunta dos filhos só aparece na faixa de 3 a 6 anos', () => {
+    expect(visibleKeys({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: '3_a_6_anos' })).toContain('b2_filhos_comuns')
+    expect(visibleKeys({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' })).not.toContain('b2_filhos_comuns')
+    expect(visibleKeys({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'menos_3_anos' })).not.toContain('b2_filhos_comuns')
+  })
+
+  it('com as perguntas antigas (banco antes da migration), "mais de 3 anos" vale a opção gravada', () => {
+    const oldB1 = {
+      ...QUIZ_QUESTIONS.find((q) => q.key === 'b1_tempo_casamento')!,
+      options: [
+        { key: 'mais_3_anos', label: 'Há mais de 3 anos', score: 60 },
+        { key: 'menos_3_anos', label: 'Há menos de 3 anos', score: 15 },
+      ],
+    }
+    const oldQuestions = QUIZ_QUESTIONS.map((q) => (q.key === 'b1_tempo_casamento' ? oldB1 : q))
+    const { total, max, percentage } = computeScore({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }, oldQuestions)
+    expect({ total, max, percentage }).toEqual({ total: 60, max: 60, percentage: 100 })
+  })
+
+  it('resposta antiga "mais de 3 anos" é lida como 3 a 6 anos (possível, 35 de 60)', () => {
+    const answers = { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }
+    expect(onlyPathway(answers).match).toBe('possible')
+    expect(scoreOf(answers)).toEqual({ total: 35, max: 60, percentage: 58, category: 'media' })
+  })
+})
+
+describe('caso C — nascido em Portugal', () => {
+  const adult = { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim' }
+  const minor = { ...NAC, caso_tipo: 'C', c1_maior_idade: 'nao' }
+  const minorReason =
+    'Menores nascidos em Portugal podem pedir se um dos pais tem hoje 5 anos de residência legal e o menor frequenta a escola. A partir dos 16 anos, também há declaração solene. O pedido é gratuito.'
+
+  it('a pergunta sobre o pai ou a mãe aparece logo depois de c2, e o menor não passa por c2', () => {
+    expect(visibleKeys(adult)).toEqual([
+      'processo_tipo',
+      'caso_tipo',
+      'c1_maior_idade',
+      'c2_mora_portugal',
+      'c3_progenitor_residencia',
+    ])
+    expect(visibleKeys(minor)).toEqual(['processo_tipo', 'caso_tipo', 'c1_maior_idade', 'c3_progenitor_residencia'])
+  })
+
+  it('"sim": forte e categoria alta', () => {
+    const answers = { ...adult, c3_progenitor_residencia: 'sim' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway).toMatchObject({
+      code: 'nacionalidade_nascimento',
+      name: 'Nacionalidade por Nascimento em Portugal',
+      match: 'strong',
+    })
+    expect(pathway.reason).toMatch(/essa condição parece cumprida/)
+    expect(scoreOf(answers)).toEqual({ total: 80, max: 80, percentage: 100, category: 'alta' })
+  })
+
+  it('"não sei": possível e categoria média', () => {
+    const answers = { ...adult, c3_progenitor_residencia: 'nao_sei' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway.match).toBe('possible')
+    expect(pathway.reason).toMatch(/Vale confirmar isso com documentos da família/)
+    expect(scoreOf(answers)).toEqual({ total: 45, max: 80, percentage: 56, category: 'media' })
+  })
+
+  it('"não": fraca e categoria baixa; nascer em Portugal não basta', () => {
+    const answers = { ...adult, c3_progenitor_residencia: 'nao' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway.match).toBe('weak')
+    expect(pathway.reason).toMatch(/^Nascer em Portugal, sozinho, não basta/)
+    expect(scoreOf(answers)).toEqual({ total: 20, max: 80, percentage: 25, category: 'baixa' })
+  })
+
+  it('menor de idade com "não" ou "não sei": possível, com a regra dos menores', () => {
+    const nao = { ...minor, c3_progenitor_residencia: 'nao' }
+    const naoSei = { ...minor, c3_progenitor_residencia: 'nao_sei' }
+
+    expect(onlyPathway(nao)).toMatchObject({ match: 'possible', reason: minorReason })
+    expect(onlyPathway(naoSei)).toMatchObject({ match: 'possible', reason: minorReason })
+    expect(scoreOf(nao)).toEqual({ total: 15, max: 75, percentage: 20, category: 'baixa' })
+    expect(scoreOf(naoSei)).toEqual({ total: 40, max: 75, percentage: 53, category: 'media' })
+  })
+
+  it('menor de idade com "sim": forte, sem a regra dos menores', () => {
+    const answers = { ...minor, c3_progenitor_residencia: 'sim' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway.match).toBe('strong')
+    expect(pathway.reason).not.toBe(minorReason)
+    expect(scoreOf(answers)).toEqual({ total: 75, max: 75, percentage: 100, category: 'alta' })
+  })
+})
+
+describe('caso D — tempo de residência legal', () => {
+  const base = { ...NAC, caso_tipo: 'D', d1_situacao_legal: 'sim', d7_consultar_agora: 'nao', d8_filhos_portugal: 'nao' }
+
+  it('a nacionalidade, o tempo e a renda aparecem com residência regularizada, nessa ordem (DI-096)', () => {
+    const keys = visibleKeys(base)
+    expect(keys.indexOf('d2b_nacionalidade')).toBeLessThan(keys.indexOf('d2_tempo_autorizacao'))
+    expect(keys.indexOf('d2_tempo_autorizacao')).toBeLessThan(keys.indexOf('d9_subsistencia'))
+    expect(visibleKeys({ ...base, d1_situacao_legal: 'nao' })).not.toContain('d2b_nacionalidade')
+  })
+
+  it('menos de 4 anos, língua portuguesa: possível e categoria média', () => {
+    const answers = { ...base, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: 'menos_4' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway).toMatchObject({ code: 'naturalizacao_residencia', match: 'possible' })
+    expect(pathway.reason).toMatch(/7 anos de residência legal/)
+    expect(pathway.reason).toMatch(/10 anos para os demais/)
+    expect(pathway.reason).not.toMatch(/5 anos/)
+    expect(scoreOf(answers)).toEqual({ total: 40, max: 100, percentage: 40, category: 'media' })
+  })
+
+  it('7 a 9 anos, língua portuguesa ou UE, com renda: forte e categoria alta', () => {
+    const answers = { ...base, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: '7_a_9', d9_subsistencia: 'sim' }
+    const pathway = onlyPathway(answers)
+
+    expect(pathway.match).toBe('strong')
+    expect(pathway.reason).toMatch(/tempo de residência legal exigido/)
+    expect(pathway.reason).toMatch(/teste de conhecimentos e declaração solene/)
+    expect(scoreOf(answers)).toEqual({ total: 80, max: 100, percentage: 80, category: 'alta' })
+  })
+
+  it('prazo cumprido sem renda própria: possível (DI-094)', () => {
+    const pathway = onlyPathway({ ...base, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: '10_ou_mais', d9_subsistencia: 'nao' })
+    expect(pathway.match).toBe('possible')
+    expect(pathway.reason).toMatch(/capacidade de subsistência/)
+  })
+
+  it('apátrida: 4 anos bastam, sem exigir renda, e o pedido é gratuito (DI-096)', () => {
+    const pathway = onlyPathway({ ...base, d2b_nacionalidade: 'apatrida', d2_tempo_autorizacao: '4_a_6', d9_subsistencia: 'nao' })
+    expect(pathway.match).toBe('strong')
+    expect(pathway.reason).toMatch(/gratuito/)
+    expect(onlyPathway({ ...base, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: '4_a_6' }).match).toBe('possible')
+  })
+
+  it('resposta antiga "menos de 5 anos" é lida como menos de 4 anos', () => {
+    const answers = { ...base, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: 'menos_5' }
+    expect(onlyPathway(answers).match).toBe('possible')
+    expect(scoreOf(answers)).toEqual({ total: 40, max: 100, percentage: 40, category: 'media' })
+  })
+
+  it('7 a 9 anos, outra nacionalidade: possível e categoria média', () => {
+    const answers = { ...base, d2b_nacionalidade: 'outra', d2_tempo_autorizacao: '7_a_9' }
+
+    expect(onlyPathway(answers).match).toBe('possible')
+    expect(scoreOf(answers)).toEqual({ total: 55, max: 100, percentage: 55, category: 'media' })
+  })
+
+  it('10 anos ou mais: forte para qualquer nacionalidade', () => {
+    expect(onlyPathway({ ...base, d2_tempo_autorizacao: '10_ou_mais' }).match).toBe('strong')
+  })
+
+  it('prontidão e filhos em Portugal têm score 0 em todas as opções, e as perguntas continuam', () => {
+    for (const key of [
+      'd3_disposto_advogado',
+      'd4_consultou_advogado',
+      'd6_preparado_financeiro',
+      'd7_consultar_agora',
+      'd8_filhos_portugal',
+    ]) {
+      const options = QUIZ_QUESTIONS.find((q) => q.key === key)!.options!
+      expect(options.length, key).toBeGreaterThan(0)
+      expect(options.every((o) => o.score === 0), key).toBe(true)
+    }
+  })
+
+  describe('com d7 e d8 em "sim", a categoria depende só do prazo legal', () => {
+    const ready = { ...base, d7_consultar_agora: 'sim', d8_filhos_portugal: 'sim' }
+
+    it('menos de 4 anos não fica "alta"', () => {
+      expect(scoreOf({ ...ready, d2b_nacionalidade: 'cplp_ue', d2_tempo_autorizacao: 'menos_4' })).toEqual({
+        total: 40,
+        max: 100,
+        percentage: 40,
+        category: 'media',
+      })
+    })
+
+    it('7 a 9 anos com outra nacionalidade não fica "alta"', () => {
+      expect(scoreOf({ ...ready, d2_tempo_autorizacao: '7_a_9', d2b_nacionalidade: 'outra' })).toEqual({
+        total: 55,
+        max: 100,
+        percentage: 55,
+        category: 'media',
+      })
+    })
+
+    it('7 a 9 anos com língua portuguesa ou UE continua "alta"', () => {
+      expect(scoreOf({ ...ready, d2_tempo_autorizacao: '7_a_9', d2b_nacionalidade: 'cplp_ue' })).toEqual({
+        total: 80,
+        max: 100,
+        percentage: 80,
+        category: 'alta',
+      })
+    })
+
+    it('10 anos ou mais continua "alta"', () => {
+      expect(scoreOf({ ...ready, d2b_nacionalidade: 'outra', d2_tempo_autorizacao: '10_ou_mais' })).toEqual({
+        total: 75,
+        max: 100,
+        percentage: 75,
+        category: 'alta',
+      })
+    })
+  })
+
+  describe('sem Autorização de Residência, com todas as perguntas de prontidão em "sim", fica "baixa"', () => {
+    const noResidence = {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'nao',
+      d3_disposto_advogado: 'sim',
+      d8_filhos_portugal: 'sim',
+    }
+
+    it('quem já consultou um advogado (d4, d5 e d6 visíveis)', () => {
+      const answers = {
+        ...noResidence,
+        d4_consultou_advogado: 'sim',
+        d5_motivo_nao_contratou: 'era_caro',
+        d6_preparado_financeiro: 'sim',
+      }
+
+      expect(visibleKeys(answers)).toEqual(expect.arrayContaining(['d3_disposto_advogado', 'd4_consultou_advogado', 'd6_preparado_financeiro', 'd8_filhos_portugal']))
+      expect(scoreOf(answers)).toEqual({ total: 0, max: 15, percentage: 0, category: 'baixa' })
+    })
+
+    it('quem ainda não consultou (d7 visível)', () => {
+      const answers = { ...noResidence, d4_consultou_advogado: 'nao', d7_consultar_agora: 'sim' }
+
+      expect(visibleKeys(answers)).toContain('d7_consultar_agora')
+      expect(scoreOf(answers)).toEqual({ total: 0, max: 15, percentage: 0, category: 'baixa' })
+    })
+  })
+
+  it('sem Autorização de Residência: fraca, mesmo com o tempo marcado', () => {
+    const pathway = onlyPathway({ ...base, d1_situacao_legal: 'nao', d2_tempo_autorizacao: '10_ou_mais' })
+
+    expect(pathway.match).toBe('weak')
+    expect(pathway.reason).toMatch(/^Primeiro passo: regularizar sua situação na AIMA/)
+  })
+})
+
+describe('respostas gravadas com o modelo antigo', () => {
+  it('"mais_5" e "menos_5" ficam possíveis e a opção desconhecida não pontua', () => {
+    const base = { ...NAC, caso_tipo: 'D', d1_situacao_legal: 'sim', d7_consultar_agora: 'nao', d8_filhos_portugal: 'nao' }
+
+    for (const tempo of ['mais_5', 'menos_5']) {
+      const answers = { ...base, d2_tempo_autorizacao: tempo }
+      expect(onlyPathway(answers).match).toBe('possible')
+      expect(scoreOf(answers)).toEqual({ total: 15, max: 100, percentage: 15, category: 'baixa' })
+    }
+  })
+
+  it('nascido em Portugal sem a resposta nova segue o ramo de "não sei"', () => {
+    const answers = { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_tempo_portugal: '5_ou_mais' }
+    const answered = onlyPathway({ ...answers, c3_progenitor_residencia: 'nao_sei' })
+
+    expect(onlyPathway(answers)).toEqual(answered)
+    expect(onlyPathway(answers).match).toBe('possible')
+    expect(scoreOf(answers)).toEqual({ total: 5, max: 80, percentage: 6, category: 'baixa' })
+    expect(pruneAnswers(answers).c3_tempo_portugal).toBe('5_ou_mais')
+  })
+
+  it('menor nascido em Portugal sem a resposta nova mantém a regra de menores', () => {
+    const answers = { ...NAC, caso_tipo: 'C', c1_maior_idade: 'nao' }
+
+    expect(onlyPathway(answers)).toEqual(onlyPathway({ ...answers, c3_progenitor_residencia: 'nao_sei' }))
+    expect(onlyPathway(answers)).toMatchObject({
+      match: 'possible',
+      reason:
+        'Menores nascidos em Portugal podem pedir se um dos pais tem hoje 5 anos de residência legal e o menor frequenta a escola. A partir dos 16 anos, também há declaração solene. O pedido é gratuito.',
+    })
+  })
+
+  it('bisneto sem a resposta dos 5 anos fica possível e é convidado a confirmar, com ou sem documento', () => {
+    const reason = 'Para bisnetos, a lei exige pelo menos 5 anos de residência legal em Portugal. Confirme se você já tem esse tempo.'
+    const base = { ...NAC, caso_tipo: 'A', a1_antepassado: 'bisavo', a4_lacos: 'sim' }
+
+    for (const documento of ['sim', 'nao']) {
+      expect(onlyPathway({ ...base, a2_documento: documento })).toMatchObject({ match: 'possible', reason })
+    }
+    expect(scoreOf({ ...base, a2_documento: 'sim' })).toEqual({ total: 55, max: 165, percentage: 33, category: 'baixa' })
   })
 })
 
@@ -397,7 +776,7 @@ describe('caso_tipo — opção exclusiva "Nenhuma destas situações" (DI-075)'
     expect(toggleMultiAnswer(fromDb, ['A'], 'nenhum')).toEqual(['nenhum'])
   })
 
-  it('só "nenhum": nenhuma pergunta de caso, análise personalizada e sem bônus', () => {
+  it('só "nenhum": nenhuma pergunta de caso, avaliação individual e sem bônus', () => {
     const answers = { ...NAC, caso_tipo: NONE_OPTION_KEY }
     expect(getVisibleQuestions(answers).map((q) => q.key)).toEqual(['processo_tipo', 'caso_tipo'])
     expect(summary(suggestVisas(answers))).toEqual([['analise_personalizada', 'weak']])

@@ -10,6 +10,7 @@
 import {
   getCatalogQuestion,
   getVisibleKeys,
+  LEGACY_OPTION_LABELS,
   normalizeAnswers,
   pruneAnswers,
   rankPathways,
@@ -57,7 +58,7 @@ function optionLabel(questionKey: string, value: string): string {
     const labels = splitMulti(value).map((v) => q.options[v] ?? v)
     return clip(labels.join('; '))
   }
-  return clip(q.options[value] ?? value)
+  return clip(q.options[value] ?? LEGACY_OPTION_LABELS[questionKey]?.[value] ?? value)
 }
 
 /** Vias de nacionalidade (ordenadas) para estas respostas, ignorando ramos ocultos. */

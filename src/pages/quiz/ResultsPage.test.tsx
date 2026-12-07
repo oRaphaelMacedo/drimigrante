@@ -55,7 +55,7 @@ const TOKEN = '0123456789abcdef'.repeat(4)
 const ANSWERS = {
   processo_tipo: 'nacionalidade',
   caso_tipo: 'B,D',
-  b1_tempo_casamento: 'mais_3_anos',
+  b1_tempo_casamento: 'mais_6_anos',
   d1_situacao_legal: 'sim',
   d2_tempo_autorizacao: 'menos_5',
 }
@@ -224,7 +224,7 @@ describe('caminhos e oferta (DI-070, DI-030)', () => {
     expect(screen.getByText('pagamento único, com 30 dias de acesso')).toBeInTheDocument()
     expect(screen.getByText(/Pagamento processado pela Stripe/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade')
-    expect(screen.getAllByRole('group')).toHaveLength(3) // <details>
+    expect(screen.getAllByRole('group')).toHaveLength(4) // <details>
     expect(screen.queryByTestId('results-company')).toBeNull()
     expect(document.body.textContent).not.toMatch(/menos de €1|4,90|A_PREENCHER|garantia/i)
   })

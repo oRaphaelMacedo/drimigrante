@@ -21,7 +21,7 @@
 // Só importa _shared/pathways.ts (módulo puro, sem imports): roda no Deno (Edge
 // Functions), no Vitest e no Node (scripts/backfill-scores.mjs).
 
-import { type Answers, normalizeAnswers, QUESTION_CATALOG } from './pathways.ts'
+import { type Answers, normalizeAnswers, normalizeLegacyAnswers, QUESTION_CATALOG } from './pathways.ts'
 
 export type FieldType = 'radio' | 'multiselect' | 'select' | 'number' | 'text'
 
@@ -58,7 +58,13 @@ export interface EngineScore {
 export const SCORE_THRESHOLDS = { alta: 60, media: 35 } as const
 
 /** Caso E (perda da nacionalidade): bônus de base somado a total e max. */
-export const CASE_E_BONUS = { total: 55, max: 70 } as const
+export const CASE_E_BONUS = { total: 35, max: 70 } as const
+
+/**
+ * Caso F (ex-colônias): peso só no denominador. A via especial do DL 308-A/75 não
+ * consta mais da lei (DI-095), então a resposta não pode virar compatibilidade alta.
+ */
+export const CASE_F_WEIGHT = { total: 0, max: 35 } as const
 
 /** Regra que nunca é satisfeita (any vazio), como NEVER_SHOW no front. */
 export const NEVER_SHOW: ShowIfRule = { any: [] }
@@ -75,21 +81,28 @@ export const OPTION_SCORES: Record<string, Record<string, number>> = {
   a3_interesse_docs: { sim: 8, nao: 0 },
   a4_lacos: { sim: 15, nao: 0 },
   a5_genealogia: { sim: 5, nao: 0 },
+  a7_residencia_5_anos: { sim: 90, nao: 0 },
+  a8_subsistencia: { sim: 0, nao: 0, prefiro_nao: 0 },
   a6_filiacao: { natural: 0, adotivo: 0 },
-  b1_tempo_casamento: { mais_3_anos: 60, menos_3_anos: 15 },
+  b1_tempo_casamento: { menos_3_anos: 15, '3_a_6_anos': 35, mais_6_anos: 60 },
+  b2_filhos_comuns: { sim: 0, nao: 0 },
   c1_maior_idade: { sim: 0, nao: 0 },
   c2_mora_portugal: { sim: 5, nao: 0 },
-  c3_tempo_portugal: { menos_2: 30, '2_a_4': 50, '5_ou_mais': 75 },
+  c3_progenitor_residencia: { sim: 75, nao_sei: 40, nao: 15 },
   d1_situacao_legal: { sim: 15, nao: 0 },
-  d2_tempo_autorizacao: { menos_5: 25, mais_5: 60 },
-  d3_disposto_advogado: { sim: 10, nao: 0 },
-  d4_consultou_advogado: { sim: 5, nao: 0 },
+  d2b_nacionalidade: { cplp_ue: 25, outra: 0, apatrida: 25 },
+  d2_tempo_autorizacao: { menos_4: 0, '4_a_6': 10, '7_a_9': 40, '10_ou_mais': 60 },
+  d9_subsistencia: { sim: 0, nao: 0, prefiro_nao: 0 },
+  // d3, d4, d6, d7 e d8 valem 0: prontidão para contratar advogado e filhos em Portugal
+  // não são critério da via de residência e não podem inflar a categoria.
+  d3_disposto_advogado: { sim: 0, nao: 0 },
+  d4_consultou_advogado: { sim: 0, nao: 0 },
   d5_motivo_nao_contratou: { era_caro: 0, sem_firmeza: 0, sozinho: 0, outros: 0 },
-  d6_preparado_financeiro: { sim: 10, nao: 0 },
-  d7_consultar_agora: { sim: 10, nao: 0 },
-  d8_filhos_portugal: { sim: 20, nao: 0 },
+  d6_preparado_financeiro: { sim: 0, nao: 0 },
+  d7_consultar_agora: { sim: 0, nao: 0 },
+  d8_filhos_portugal: { sim: 0, nao: 0 },
   f1_mora_portugal: { sim: 5, nao: 0 },
-  f2_quando_mudou: { antes_1974: 65, depois_1974: 20 },
+  f2_quando_mudou: { antes_1974: 30, depois_1974: 20 },
 }
 
 /** Perguntas do código (espelho de QUIZ_QUESTIONS), usadas quando o banco não serve. */
@@ -169,23 +182,29 @@ export function computeScore(
   answers: Answers,
   questions: EngineQuestion[] = ENGINE_QUESTIONS,
 ): EngineScore {
+  // Resposta antiga: vale a opção gravada, se ela ainda existir nas perguntas (banco
+  // antes da migration); senão, a opção nova equivalente (normalizeLegacyAnswers).
+  const raw = answers
+  answers = normalizeLegacyAnswers(answers)
   let total = 0
   let max = 0
 
   for (const q of getVisibleQuestions(answers, questions)) {
     if (!q.options?.length || q.fieldType === 'multiselect') continue
     max += Math.max(...q.options.map((o) => o.score))
-    const answer = answers[q.key]
-    if (answer) {
-      const opt = q.options.find((o) => o.key === answer)
-      if (opt) total += opt.score
-    }
+    const opt =
+      q.options.find((o) => o.key === raw[q.key]) ?? q.options.find((o) => o.key === answers[q.key])
+    if (opt) total += opt.score
   }
 
   const casos = (answers.caso_tipo || '').split(',').filter(Boolean)
   if (casos.includes('E')) {
     total += CASE_E_BONUS.total
     max += CASE_E_BONUS.max
+  }
+  if (casos.includes('F')) {
+    total += CASE_F_WEIGHT.total
+    max += CASE_F_WEIGHT.max
   }
 
   const percentage = max > 0 ? Math.round((total / max) * 100) : 0

@@ -83,9 +83,11 @@ describe('oferta vinda de OFFER', () => {
     expect(offerIncludes()).toEqual([...OFFER.includes])
   })
 
-  it('mini-FAQ com 3 itens, prazo e preço de OFFER, sem garantia nem revisão humana', () => {
+  it('mini-FAQ com 4 itens, prazo e preço de OFFER, sem garantia nem revisão humana', () => {
     const faq = offerFaq()
-    expect(faq).toHaveLength(3)
+    expect(faq).toHaveLength(4)
+    // DI-097: pedidos feitos antes de 19/05/2026 seguem a lei anterior.
+    expect(faq[3].answer).toMatch(/19\/05\/2026/)
     const text = faq.map((f) => `${f.question} ${f.answer}`).join(' ')
     expect(text).toContain(`${OFFER.accessDays} dias`)
     expect(text).toContain(OFFER.priceLabel)
@@ -95,9 +97,9 @@ describe('oferta vinda de OFFER', () => {
   it('garantia e revisão só aparecem quando o dono preenche', () => {
     const filled: Offer = { ...OFFER, guarantee: 'Reembolso em até 7 dias.', reviewedBy: 'uma equipe jurídica' }
     const faq = offerFaq(filled)
-    expect(faq).toHaveLength(4)
+    expect(faq).toHaveLength(5)
     expect(faq.map((f) => f.answer).join(' ')).toContain('revisada por uma equipe jurídica')
-    expect(faq[3].answer).toBe('Reembolso em até 7 dias.')
-    expect(offerFaq({ ...OFFER, guarantee: 'A_PREENCHER' })).toHaveLength(3)
+    expect(faq[4].answer).toBe('Reembolso em até 7 dias.')
+    expect(offerFaq({ ...OFFER, guarantee: 'A_PREENCHER' })).toHaveLength(4)
   })
 })

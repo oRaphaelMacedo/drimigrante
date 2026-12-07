@@ -81,7 +81,7 @@ import { ResultsPage } from '@/pages/quiz/ResultsPage'
 const ANSWERS = {
   processo_tipo: 'nacionalidade',
   caso_tipo: 'B,D',
-  b1_tempo_casamento: 'mais_3_anos',
+  b1_tempo_casamento: 'mais_6_anos',
   d1_situacao_legal: 'sim',
   d2_tempo_autorizacao: 'menos_5',
 }

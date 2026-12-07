@@ -122,7 +122,7 @@ test.describe('motor do quiz — lógica', () => {
       caso_tipo: 'B', // antes era 'A'
       a1_antepassado: 'nao_sei', // resposta antiga, ramo agora oculto
       a5_genealogia: 'nao',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
     }
     expect(visibleKeys(answers)).not.toContain('a5_genealogia')
     const score = computeScore(answers)
@@ -136,13 +136,13 @@ test.describe('motor do quiz — lógica', () => {
       caso_tipo: 'B',
       a1_antepassado: 'nao_sei',
       a5_genealogia: 'nao',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
       origem_externa: 'x', // não é pergunta do quiz: mantida
     }
     expect(pruneAnswers(answers)).toEqual({
       processo_tipo: 'nacionalidade',
       caso_tipo: 'B',
-      b1_tempo_casamento: 'mais_3_anos',
+      b1_tempo_casamento: 'mais_6_anos',
       origem_externa: 'x',
     })
   })
@@ -160,6 +160,7 @@ test.describe('motor do quiz — lógica', () => {
         'a6_filiacao',
         'b1_tempo_casamento',
         'c1_maior_idade',
+        'c3_progenitor_residencia',
         'd1_situacao_legal',
         'd6_preparado_financeiro',
         'd7_consultar_agora',
@@ -340,7 +341,7 @@ test.describe('quiz no navegador — ramificação', () => {
     await expectQuestion(page, 'caso_tipo')
     await answer(page, ['B'])
     await expectQuestion(page, 'b1_tempo_casamento')
-    await answer(page, ['mais_3_anos'])
+    await answer(page, ['mais_6_anos'])
 
     await expect(page.locator('#capture-email')).toBeVisible()
     expect(nonGet).toEqual([])
@@ -355,8 +356,12 @@ test.describe('quiz no navegador — ramificação', () => {
     await answer(page, ['D'])
     await expectQuestion(page, 'd1_situacao_legal')
     await answer(page, ['sim'])
+    await expectQuestion(page, 'd2b_nacionalidade')
+    await answer(page, ['cplp_ue'])
     await expectQuestion(page, 'd2_tempo_autorizacao')
-    await answer(page, ['mais_5'])
+    await answer(page, ['10_ou_mais'])
+    await expectQuestion(page, 'd9_subsistencia')
+    await answer(page, ['sim'])
     await expectQuestion(page, 'd7_consultar_agora')
     await answer(page, ['nao'])
     await expectQuestion(page, 'd8_filhos_portugal')
@@ -396,7 +401,7 @@ test.describe('admin do quiz — editor', () => {
     await expect(page.getByRole('main').getByRole('heading', { name: 'Quiz', exact: true })).toBeVisible({
       timeout: 15_000,
     })
-    await expect(page.getByRole('status').filter({ hasText: '9 perguntas têm' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '10 perguntas têm' })).toBeVisible()
 
     const editButton = (key: string) =>
       page.locator('li').filter({ has: page.getByText(key, { exact: true }) }).getByRole('button', { name: 'Editar' })

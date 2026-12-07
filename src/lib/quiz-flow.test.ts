@@ -120,7 +120,7 @@ describe('nextStepAfter (o que o "Próximo" faz)', () => {
   })
 
   it('a última pergunta visível leva à captura (e só ela)', () => {
-    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }
+    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }
     expect(nextStepAfter(answers, QUIZ_QUESTIONS, 'caso_tipo')).toEqual({
       kind: 'question',
       index: indexOf(answers, 'b1_tempo_casamento'),
@@ -212,7 +212,7 @@ describe('computeProgress (DI-040: progresso honesto)', () => {
   })
 
   it('tudo respondido chega a 100%', () => {
-    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }
+    const answers = { processo_tipo: 'nacionalidade', caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }
     expect(computeProgress(answers, visibleFor(answers), 2, QUIZ_QUESTIONS).percentage).toBe(100)
   })
 })

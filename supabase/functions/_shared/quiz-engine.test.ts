@@ -170,9 +170,19 @@ const PROFILES: Array<{ name: string; answers: Answers; expected: { percentage: 
     expected: { percentage: 11, category: 'baixa' },
   },
   {
-    name: 'B — casado há mais de 3 anos',
-    answers: { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' },
+    name: 'B — casado há mais de 6 anos',
+    answers: { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' },
     expected: { percentage: 100, category: 'alta' },
+  },
+  {
+    name: 'B — casado entre 3 e 6 anos, sem filhos portugueses (pode haver oposição)',
+    answers: { ...NAC, caso_tipo: 'B', b1_tempo_casamento: '3_a_6_anos', b2_filhos_comuns: 'nao' },
+    expected: { percentage: 58, category: 'media' },
+  },
+  {
+    name: 'B — resposta antiga "mais de 3 anos" é lida como 3 a 6 anos',
+    answers: { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' },
+    expected: { percentage: 58, category: 'media' },
   },
   {
     name: 'B — casado há menos de 3 anos',
@@ -180,21 +190,190 @@ const PROFILES: Array<{ name: string; answers: Answers; expected: { percentage: 
     expected: { percentage: 25, category: 'baixa' },
   },
   {
-    name: 'C — nascido em Portugal, mora há menos de 2 anos',
-    answers: { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_tempo_portugal: 'menos_2' },
-    expected: { percentage: 44, category: 'media' },
+    name: 'A — bisneto com os 5 anos de residência e documento',
+    answers: {
+      ...NAC,
+      caso_tipo: 'A',
+      a1_antepassado: 'bisavo',
+      a2_documento: 'sim',
+      a4_lacos: 'nao',
+      a7_residencia_5_anos: 'sim',
+      a8_subsistencia: 'sim',
+      a6_filiacao: 'natural',
+    },
+    expected: { percentage: 79, category: 'alta' },
   },
   {
-    name: 'D — Autorização de Residência há 5 anos ou mais',
+    name: 'A — bisneto sem os 5 anos de residência, com documento e laços',
+    answers: {
+      ...NAC,
+      caso_tipo: 'A',
+      a1_antepassado: 'bisavo',
+      a2_documento: 'sim',
+      a4_lacos: 'sim',
+      a7_residencia_5_anos: 'nao',
+      a6_filiacao: 'natural',
+    },
+    expected: { percentage: 33, category: 'baixa' },
+  },
+  {
+    name: 'C — nascido em Portugal, pai ou mãe cumpria a condição',
+    answers: { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_progenitor_residencia: 'sim' },
+    expected: { percentage: 100, category: 'alta' },
+  },
+  {
+    name: 'C — nascido em Portugal, não sabe se o pai ou a mãe cumpria a condição',
+    answers: { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_progenitor_residencia: 'nao_sei' },
+    expected: { percentage: 56, category: 'media' },
+  },
+  {
+    name: 'C — nascido em Portugal, pai ou mãe não cumpria a condição',
+    answers: { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_progenitor_residencia: 'nao' },
+    expected: { percentage: 25, category: 'baixa' },
+  },
+  {
+    name: 'C — menor de idade (não passa pela pergunta c2)',
+    answers: { ...NAC, caso_tipo: 'C', c1_maior_idade: 'nao', c3_progenitor_residencia: 'nao' },
+    expected: { percentage: 20, category: 'baixa' },
+  },
+  {
+    name: 'D — residência legal há 10 anos ou mais',
     answers: {
       ...NAC,
       caso_tipo: 'D',
       d1_situacao_legal: 'sim',
-      d2_tempo_autorizacao: 'mais_5',
+      d2b_nacionalidade: 'outra',
+      d2_tempo_autorizacao: '10_ou_mais',
+      d9_subsistencia: 'sim',
       d7_consultar_agora: 'nao',
       d8_filhos_portugal: 'nao',
     },
-    expected: { percentage: 71, category: 'alta' },
+    expected: { percentage: 75, category: 'alta' },
+  },
+  {
+    name: 'D — residência legal entre 7 e 9 anos, língua portuguesa ou UE',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: '7_a_9',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'nao',
+      d8_filhos_portugal: 'nao',
+    },
+    expected: { percentage: 80, category: 'alta' },
+  },
+  {
+    name: 'D — residência legal entre 7 e 9 anos, outra nacionalidade',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'outra',
+      d2_tempo_autorizacao: '7_a_9',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'nao',
+      d8_filhos_portugal: 'nao',
+    },
+    expected: { percentage: 55, category: 'media' },
+  },
+  {
+    name: 'D — residência legal há menos de 4 anos, língua portuguesa',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: 'menos_4',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'nao',
+      d8_filhos_portugal: 'nao',
+    },
+    expected: { percentage: 40, category: 'media' },
+  },
+  {
+    name: 'D — menos de 4 anos, d7 e d8 em "sim" não fica "alta"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: 'menos_4',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 40, category: 'media' },
+  },
+  {
+    name: 'D — 7 a 9 anos, outra nacionalidade, d7 e d8 em "sim" não fica "alta"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'outra',
+      d2_tempo_autorizacao: '7_a_9',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 55, category: 'media' },
+  },
+  {
+    name: 'D — 7 a 9 anos, língua portuguesa ou UE, d7 e d8 em "sim" continua "alta"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: '7_a_9',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 80, category: 'alta' },
+  },
+  {
+    name: 'D — 10 anos ou mais, d7 e d8 em "sim" continua "alta"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'outra',
+      d2_tempo_autorizacao: '10_ou_mais',
+      d9_subsistencia: 'sim',
+      d7_consultar_agora: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 75, category: 'alta' },
+  },
+  {
+    name: 'D — sem situação regularizada, com todas as perguntas de prontidão em "sim"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'nao',
+      d3_disposto_advogado: 'sim',
+      d4_consultou_advogado: 'sim',
+      d5_motivo_nao_contratou: 'era_caro',
+      d6_preparado_financeiro: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 0, category: 'baixa' },
+  },
+  {
+    name: 'D — sem situação regularizada, ainda não consultou, d7 em "sim"',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'nao',
+      d3_disposto_advogado: 'sim',
+      d4_consultou_advogado: 'nao',
+      d7_consultar_agora: 'sim',
+      d8_filhos_portugal: 'sim',
+    },
+    expected: { percentage: 0, category: 'baixa' },
   },
   {
     name: 'D — sem situação regularizada, consultou e achou caro',
@@ -208,17 +387,31 @@ const PROFILES: Array<{ name: string; answers: Answers; expected: { percentage: 
       d6_preparado_financeiro: 'nao',
       d8_filhos_portugal: 'nao',
     },
-    expected: { percentage: 25, category: 'baixa' },
+    expected: { percentage: 0, category: 'baixa' },
   },
   {
-    name: 'E — perdeu a nacionalidade (bônus de base)',
+    name: 'E — perdeu a nacionalidade (bônus de base no meio da escala)',
     answers: { ...NAC, caso_tipo: 'E' },
-    expected: { percentage: 79, category: 'alta' },
+    expected: { percentage: 50, category: 'media' },
   },
   {
-    name: 'F — mudou-se antes de 1974',
+    name: 'D — apátrida com 4 a 6 anos (prazo cumprido)',
+    answers: {
+      ...NAC,
+      caso_tipo: 'D',
+      d1_situacao_legal: 'sim',
+      d2b_nacionalidade: 'apatrida',
+      d2_tempo_autorizacao: '4_a_6',
+      d9_subsistencia: 'nao',
+      d7_consultar_agora: 'nao',
+      d8_filhos_portugal: 'nao',
+    },
+    expected: { percentage: 50, category: 'media' },
+  },
+  {
+    name: 'F — mudou-se antes de 1974 (sem via especial na lei atual)',
     answers: { ...NAC, caso_tipo: 'F', f1_mora_portugal: 'sim', f2_quando_mudou: 'antes_1974' },
-    expected: { percentage: 100, category: 'alta' },
+    expected: { percentage: 50, category: 'media' },
   },
   {
     name: 'A + B + D combinados',
@@ -232,15 +425,17 @@ const PROFILES: Array<{ name: string; answers: Answers; expected: { percentage: 
       a6_filiacao: 'natural',
       b1_tempo_casamento: 'menos_3_anos',
       d1_situacao_legal: 'sim',
-      d2_tempo_autorizacao: 'menos_5',
+      d2b_nacionalidade: 'cplp_ue',
+      d2_tempo_autorizacao: 'menos_4',
+      d9_subsistencia: 'sim',
       d7_consultar_agora: 'sim',
       d8_filhos_portugal: 'nao',
     },
-    // 118 de 248: a1 30 + a3 8 + a4 15 + b1 15 + d1 15 + d2 25 + d7 10.
-    expected: { percentage: 48, category: 'media' },
+    // 108 de 243: a1 30 + a3 8 + a4 15 + b1 15 + d1 15 + d2b 25 + d2 0 (d7, d8 e d9 valem 0).
+    expected: { percentage: 44, category: 'media' },
   },
   {
-    name: 'objetivo visto (fora do diagnóstico de nacionalidade)',
+    name: 'objetivo visto (fora da triagem de nacionalidade)',
     answers: { processo_tipo: 'visto' },
     expected: { percentage: 0, category: 'baixa' },
   },
@@ -283,8 +478,8 @@ test('perfis A–F: servidor e cliente dão o mesmo score e a categoria esperada
   }
 })
 
-test('casado há mais de 3 anos fica "alta" com score ≥ 60 (antes: 60/428 → baixa)', () => {
-  const score = scoreAssessment({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }, serverRows(true))
+test('casado há mais de 6 anos fica "alta" com score ≥ 60 (antes: 60/428 → baixa)', () => {
+  const score = scoreAssessment({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }, serverRows(true))
   assertEquals(score.category, 'alta')
   assert(score.percentage >= 60, `percentual ${score.percentage}`)
   assertEquals(score.max, 60, 'o denominador só soma perguntas visíveis')
@@ -350,10 +545,27 @@ test('respostas de ramos ocultos não pontuam (pai precisa estar visível)', () 
   assertEquals(pick(computeScore(stale)), pick(clientComputeScore(stale)))
 })
 
-test('multisseleção não pontua e o caso E soma 55/70', () => {
+test('respostas do modelo antigo não quebram e dão o mesmo score nos dois lados', () => {
+  const profiles: Answers[] = [
+    { ...NAC, caso_tipo: 'D', d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'mais_5', d7_consultar_agora: 'nao', d8_filhos_portugal: 'nao' },
+    { ...NAC, caso_tipo: 'D', d1_situacao_legal: 'sim', d2_tempo_autorizacao: 'menos_5', d7_consultar_agora: 'nao', d8_filhos_portugal: 'nao' },
+    { ...NAC, caso_tipo: 'C', c1_maior_idade: 'sim', c2_mora_portugal: 'sim', c3_tempo_portugal: '5_ou_mais' },
+    { ...NAC, caso_tipo: 'A', a1_antepassado: 'bisavo', a2_documento: 'sim', a4_lacos: 'sim' },
+  ]
+  for (const answers of profiles) {
+    assertEquals(pick(computeScore(answers)), pick(clientComputeScore(answers)), JSON.stringify(answers))
+  }
+  // A opção antiga não pontua, mas a pergunta segue no denominador (d2b também aparece).
+  assertEquals(pick(computeScore(profiles[0])), { total: 15, max: 100, percentage: 15, category: 'baixa' })
+})
+
+test('multisseleção não pontua, o caso E soma 35/70 e o caso F soma 0/35', () => {
   const withoutE = computeScore({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'menos_3_anos' })
   const withE = computeScore({ ...NAC, caso_tipo: 'B,E', b1_tempo_casamento: 'menos_3_anos' })
-  assertEquals([withE.total - withoutE.total, withE.max - withoutE.max], [55, 70])
+  assertEquals([withE.total - withoutE.total, withE.max - withoutE.max], [35, 70])
+  const withF = computeScore({ ...NAC, caso_tipo: 'B,F', b1_tempo_casamento: 'menos_3_anos', f1_mora_portugal: 'nao' })
+  // f1 "não" vale 0 de 5; o caso F soma 35 só ao denominador.
+  assertEquals([withF.total - withoutE.total, withF.max - withoutE.max], [0, 40])
 })
 
 test('condição incompleta no banco usa a regra do código; sem equivalente, esconde', () => {
@@ -402,9 +614,25 @@ test('banco sem perguntas → perguntas do código; opções inativas não conta
 })
 
 test('scoreAssessment normaliza as respostas cruas do banco (multisseleção em array)', () => {
-  const score = scoreAssessment({ ...NAC, caso_tipo: ['B'], b1_tempo_casamento: 'mais_3_anos' }, serverRows(true))
+  const score = scoreAssessment({ ...NAC, caso_tipo: ['B'], b1_tempo_casamento: 'mais_6_anos' }, serverRows(true))
   assertEquals(pick(score), { total: 60, max: 60, percentage: 100, category: 'alta' })
   assertEquals(scoreAssessment(null, serverRows(true)).percentage, 0)
+})
+
+test('banco antes da migration: a resposta antiga "mais_3_anos" vale a opção gravada (não zera)', () => {
+  const rows = serverRows(false).map((row) =>
+    row.question_key === 'b1_tempo_casamento'
+      ? {
+        ...row,
+        form_question_options: [
+          { option_key: 'mais_3_anos', score: 60, is_active: true },
+          { option_key: 'menos_3_anos', score: 15, is_active: true },
+        ],
+      }
+      : row
+  )
+  const score = scoreAssessment({ ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }, rows)
+  assertEquals(pick(score), { total: 60, max: 60, percentage: 100, category: 'alta' })
 })
 
 test('o select usa a hint da FK question_id (o embed sem hint dá PGRST201)', () => {
@@ -414,7 +642,7 @@ test('o select usa a hint da FK question_id (o embed sem hint dá PGRST201)', ()
 // ─── Backfill (scripts/backfill-scores.mjs) ──────────────────────────────────
 
 test('planScoreBackfill corrige os 0/"baixa" gravados e não toca o que já está certo', () => {
-  const casado = { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_3_anos' }
+  const casado = { ...NAC, caso_tipo: 'B', b1_tempo_casamento: 'mais_6_anos' }
   const visto = { processo_tipo: 'visto' }
   const answers = new Map<string, unknown>([
     ['a-casado', casado],

@@ -24,7 +24,7 @@ const TOKEN = 'a'.repeat(32) + '0123456789abcdef0123456789abcdef'
 const ANSWERS = {
   processo_tipo: 'nacionalidade',
   caso_tipo: 'B',
-  b1_tempo_casamento: 'mais_3_anos',
+  b1_tempo_casamento: 'mais_6_anos',
 }
 const ROW = {
   answers: ANSWERS,
